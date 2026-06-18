@@ -58,6 +58,13 @@
 - 壘包狀態與 B/S/O 指示燈只能根據目前已揭露狀態 render，不得因此改動核心 game logic。
 - 目前投手與目前打者顯示不得破壞 no-spoiler，只能使用 `visibleEvents` 已揭露資訊或賽前 lineup identity。
 
+## 資料保存要求
+
+- `gameRecords` 與 `playerSeasonStats` 的更新必須只在比賽播放完成後提交一次。
+- 逐場與賽季球員統計必須從 `GameResult` 與 events 推導，避免 UI 播放過程污染已保存統計。
+- 新增統計欄位時必須同步考慮舊 localStorage 存檔 migration。
+- 盜壘與盜壘失敗欄位目前可保留為 0，除非另行實作盜壘事件。
+
 ## 文件同步
 
 - 修改功能、限制、啟動方式或開發流程時，要同步更新 `README.md` 與 `AI_RULES.md`。

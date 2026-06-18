@@ -51,6 +51,9 @@
 12. localStorage 保存的聯盟狀態仍只應在比賽播放完成後寫入一次，避免播放中污染戰績。
 13. 修改 game engine、playback controller 或 stat calculator 後，必須執行 `npm run build` 並確認成功。
 14. 修改 Live Box Score 或 Live Player Stats 後，必須確認播放完成時 Live 統計與 final 統計一致。
+15. 禁止在播放完成前污染已保存賽季統計或逐場紀錄。
+16. 逐場與賽季統計必須從 `GameResult` 與 events 推導。
+17. 盜壘與盜壘失敗欄位目前可保留為 0，除非另行實作盜壘事件。
 
 ## UI 規則
 

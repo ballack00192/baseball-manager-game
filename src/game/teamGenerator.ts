@@ -40,5 +40,10 @@ export function createLeague(seed = createSeed()): League {
     gamesPlayed: 0,
     nextOpponentIndex: 0,
     createdAt: new Date().toISOString(),
+    gameRecords: [],
+    playerSeasonStats: {
+      batting: {},
+      pitching: {},
+    },
   };
 }

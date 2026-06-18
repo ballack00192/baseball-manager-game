@@ -1,6 +1,7 @@
 import type { GameResult, League, PlayedGameBundle, Team } from "../types/baseball";
 import { createSeed } from "./random";
 import { simulateGame } from "./gameEngine";
+import { applyGameRecordToSeasonStats, buildPlayedGameRecord } from "./playerStatsPersistence";
 
 export function getPlayerTeam(league: League): Team {
   const team = league.teams.find((candidate) => candidate.id === league.playerTeamId);
@@ -68,14 +69,25 @@ export function playNextGame(league: League, seed = createSeed()): PlayedGameBun
     updatedTeams = applyGameToRecords(updatedTeams, aiGame);
   }
 
+  const playedAt = new Date().toISOString();
+  const playerGameRecord = buildPlayedGameRecord(playerGame, playedAt);
+  const aiGameRecord = aiGame ? buildPlayedGameRecord(aiGame, playedAt) : null;
+  let updatedLeague: League = {
+    ...league,
+    teams: updatedTeams,
+    gamesPlayed: league.gamesPlayed + 1,
+    nextOpponentIndex: league.nextOpponentIndex + 1,
+  };
+
+  updatedLeague = applyGameRecordToSeasonStats(updatedLeague, playerGameRecord);
+
+  if (aiGameRecord) {
+    updatedLeague = applyGameRecordToSeasonStats(updatedLeague, aiGameRecord);
+  }
+
   return {
     playerGame,
     aiGame,
-    league: {
-      ...league,
-      teams: updatedTeams,
-      gamesPlayed: league.gamesPlayed + 1,
-      nextOpponentIndex: league.nextOpponentIndex + 1,
-    },
+    league: updatedLeague,
   };
 }

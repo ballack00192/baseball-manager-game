@@ -4,6 +4,7 @@ export type PlayerRole = "batter" | "pitcher";
 export type HalfInningSide = "top" | "bottom";
 export type PlaybackMode = "halfInning" | "pitch";
 export type PlaybackSpeed = "slow" | "normal" | "fast" | "instant";
+export type PitchingDecision = "W" | "L" | "ND" | "SV" | "HLD";
 
 export type Position =
   | "C"
@@ -83,6 +84,11 @@ export interface League {
   gamesPlayed: number;
   nextOpponentIndex: number;
   createdAt: string;
+  gameRecords: PlayedGameRecord[];
+  playerSeasonStats: {
+    batting: Record<string, PlayerSeasonBattingStats>;
+    pitching: Record<string, PlayerSeasonPitchingStats>;
+  };
 }
 
 export interface BatterGameStats {
@@ -118,6 +124,128 @@ export interface TeamGameLine {
   hits: number;
   errors: number;
   innings: number[];
+}
+
+export interface PlayerBattingGameStats {
+  gameId: string;
+  teamId: string;
+  opponentTeamId: string;
+  playerId: string;
+  playerName: string;
+  playedAt: string;
+  battingOrder?: number;
+  PA: number;
+  AB: number;
+  H: number;
+  single: number;
+  double: number;
+  triple: number;
+  HR: number;
+  RBI: number;
+  R: number;
+  BB: number;
+  SO: number;
+  SB: number;
+  CS: number;
+  AVG: number;
+  OBP: number;
+  SLG: number;
+  OPS: number;
+}
+
+export interface PlayerPitchingGameStats {
+  gameId: string;
+  teamId: string;
+  opponentTeamId: string;
+  playerId: string;
+  playerName: string;
+  playedAt: string;
+  isStarter: boolean;
+  decision: PitchingDecision;
+  W: number;
+  L: number;
+  ND: number;
+  outsPitched: number;
+  pitches: number;
+  strikes: number;
+  balls: number;
+  H: number;
+  R: number;
+  ER: number;
+  BB: number;
+  SO: number;
+  HR: number;
+  ERA: number;
+  WHIP: number;
+}
+
+export interface PlayerBaserunningGameStats {
+  gameId: string;
+  teamId: string;
+  opponentTeamId: string;
+  playerId: string;
+  playerName: string;
+  playedAt: string;
+  R: number;
+  SB: number;
+  CS: number;
+}
+
+export interface PlayerSeasonBattingStats {
+  playerId: string;
+  playerName: string;
+  teamId: string;
+  G: number;
+  PA: number;
+  AB: number;
+  H: number;
+  single: number;
+  double: number;
+  triple: number;
+  HR: number;
+  RBI: number;
+  R: number;
+  BB: number;
+  SO: number;
+  SB: number;
+  CS: number;
+}
+
+export interface PlayerSeasonPitchingStats {
+  playerId: string;
+  playerName: string;
+  teamId: string;
+  G: number;
+  GS: number;
+  W: number;
+  L: number;
+  ND: number;
+  outsPitched: number;
+  pitches: number;
+  strikes: number;
+  balls: number;
+  H: number;
+  R: number;
+  ER: number;
+  BB: number;
+  SO: number;
+  HR: number;
+}
+
+export interface PlayedGameRecord {
+  gameId: string;
+  playedAt: string;
+  awayTeamId: string;
+  homeTeamId: string;
+  awayTeamName: string;
+  homeTeamName: string;
+  finalScore: ScoreSnapshot;
+  winnerTeamId: string | null;
+  isTie: boolean;
+  inningsPlayed: number;
+  battingStats: PlayerBattingGameStats[];
+  pitchingStats: PlayerPitchingGameStats[];
+  baserunningStats: PlayerBaserunningGameStats[];
 }
 
 export interface LineupPlayerIdentity {

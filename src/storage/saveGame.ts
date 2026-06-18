@@ -11,7 +11,7 @@ export function loadLeague(): League | null {
   }
 
   try {
-    return JSON.parse(raw) as League;
+    return migrateLeague(JSON.parse(raw) as League);
   } catch {
     window.localStorage.removeItem(SAVE_KEY);
     return null;
@@ -33,10 +33,22 @@ export function loadOrCreateLeague(): League {
   const savedLeague = loadLeague();
 
   if (savedLeague) {
+    saveLeague(savedLeague);
     return savedLeague;
   }
 
   const league = createLeague();
   saveLeague(league);
   return league;
+}
+
+function migrateLeague(league: League): League {
+  return {
+    ...league,
+    gameRecords: league.gameRecords ?? [],
+    playerSeasonStats: {
+      batting: league.playerSeasonStats?.batting ?? {},
+      pitching: league.playerSeasonStats?.pitching ?? {},
+    },
+  };
 }
