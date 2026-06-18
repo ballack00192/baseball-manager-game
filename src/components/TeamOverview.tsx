@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import type { League, RosterRecommendation, Team } from "../types/baseball";
+import type { League, PitcherPosition, RosterRecommendation, Team } from "../types/baseball";
 import { recordLabel } from "../game/statCalculator";
-import { isRosterLocked, swapRosterStatus } from "../game/rosterManagement";
+import { isRosterLocked, swapRosterStatus, updatePitcherRole } from "../game/rosterManagement";
 import { buildRosterRecommendations } from "../game/rosterRecommendations";
 import { PlayerTable } from "./PlayerTable";
 import { LeagueStandings } from "./LeagueStandings";
@@ -145,6 +145,18 @@ export function TeamOverview({
     setRosterMessage(null);
   };
 
+  const handlePitcherRoleChange = (playerId: string, position: PitcherPosition) => {
+    const result = updatePitcherRole(playerTeam, playerId, position);
+
+    if (!result.team) {
+      setRosterMessage(result.error ?? "投手角色調整失敗");
+      return;
+    }
+
+    commitRosterChange(result.team);
+    setRosterMessage("已更新投手角色");
+  };
+
   return (
     <main className="layout">
       <header className="topbar">
@@ -191,6 +203,7 @@ export function TeamOverview({
             minorPitchingStats={league.minorLeagueSeasonStats.pitching}
             onCancelRosterSwap={handleCancelSwap}
             onPromoteRequest={handlePromoteRequest}
+            onPitcherRoleChange={handlePitcherRoleChange}
             onSwapWithMajor={handleSwap}
             pitchingStats={league.playerSeasonStats.pitching}
             players={playerTeam.players}

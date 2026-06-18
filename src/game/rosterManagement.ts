@@ -1,4 +1,4 @@
-import type { FieldingPosition, LineupEntry, LineupSlot, Player, Team } from "../types/baseball";
+import type { FieldingPosition, LineupEntry, LineupSlot, PitcherPosition, Player, Team } from "../types/baseball";
 
 export const MAJOR_ROSTER_SIZE = 28;
 export const MINOR_ROSTER_SIZE = 12;
@@ -31,6 +31,18 @@ export function getMajorPitchers(team: Team): Player[] {
   return getMajorPlayers(team).filter((player) => player.role === "pitcher");
 }
 
+export function getMajorStartingPitchers(team: Team): Player[] {
+  return getMajorPitchers(team).filter((player) => player.position === "SP");
+}
+
+export function getMajorReliefPitchers(team: Team): Player[] {
+  return getMajorPitchers(team).filter((player) => player.position === "RP");
+}
+
+export function getMajorClosers(team: Team): Player[] {
+  return getMajorPitchers(team).filter((player) => player.position === "CP");
+}
+
 export function getLineupSlotForPlayer(team: Team, playerId: string): LineupSlot | null {
   return team.lineup.find((entry) => entry.playerId === playerId)?.slot ?? null;
 }
@@ -61,8 +73,10 @@ export function validateMajorRoster(team: Team): string | null {
     return "一軍野手不足 9 人";
   }
 
-  if (majorPitchers.length < 1) {
-    return "一軍投手不足 1 人";
+  const pitcherRoleError = validatePitcherRoles(team);
+
+  if (pitcherRoleError) {
+    return pitcherRoleError;
   }
 
   if (majorBatters.some((player) => (player.position as string) === "DH")) {
@@ -106,6 +120,54 @@ export function validateMajorRoster(team: Team): string | null {
 
   if (team.pitchers.length < 1) {
     return "投手名單不足 1 人";
+  }
+
+  return null;
+}
+
+export function buildStartingRotation(team: Team): string[] {
+  const majorStartingPitchers = getMajorStartingPitchers(team);
+  const majorStarterIds = new Set(majorStartingPitchers.map((player) => player.id));
+  const retainedRotation = (team.startingRotation ?? []).filter((playerId) =>
+    majorStarterIds.has(playerId),
+  );
+  const retainedIds = new Set(retainedRotation);
+  const supplementalStarters = majorStartingPitchers
+    .filter((player) => !retainedIds.has(player.id))
+    .map((player) => player.id);
+
+  return [...retainedRotation, ...supplementalStarters].slice(0, 5);
+}
+
+export function validatePitcherRoles(team: Team): string | null {
+  const majorPitchers = getMajorPitchers(team);
+  const majorStartingPitchers = getMajorStartingPitchers(team);
+  const majorClosers = getMajorClosers(team);
+  const majorPitcherIds = new Set(majorPitchers.map((player) => player.id));
+  const majorStarterIds = new Set(majorStartingPitchers.map((player) => player.id));
+
+  if (majorPitchers.length < 1) {
+    return "一軍投手不足 1 人";
+  }
+
+  if (majorStartingPitchers.length < 4) {
+    return "一軍先發投手不足 4 人";
+  }
+
+  if (majorClosers.length < 1) {
+    return "一軍終結者不足 1 人";
+  }
+
+  if (team.pitchers.some((playerId) => !majorPitcherIds.has(playerId))) {
+    return "投手名單包含非一軍投手";
+  }
+
+  if (!team.startingRotation || team.startingRotation.length < 4) {
+    return "先發輪值不足 4 人";
+  }
+
+  if (team.startingRotation.some((playerId) => !majorStarterIds.has(playerId))) {
+    return "先發輪值包含非一軍先發投手";
   }
 
   return null;
@@ -226,9 +288,66 @@ export function buildDefaultLineup(players: Player[]): LineupEntry[] {
 }
 
 export function rebuildLineupAndPitchers(team: Team): Team {
-  return {
+  const nextTeam = {
     ...team,
     lineup: buildDefaultLineup(team.players),
     pitchers: getMajorPitchers(team).map((player) => player.id),
+  };
+  const startingRotation = buildStartingRotation(nextTeam);
+  const rotationIndex =
+    startingRotation.length === 0 ? 0 : (nextTeam.rotationIndex ?? 0) % startingRotation.length;
+
+  return {
+    ...nextTeam,
+    startingRotation,
+    rotationIndex,
+  };
+}
+
+export function updatePitcherRole(
+  team: Team,
+  playerId: string,
+  position: PitcherPosition,
+): { team: Team | null; error: string | null } {
+  const targetPlayer = team.players.find((player) => player.id === playerId);
+
+  if (!targetPlayer || targetPlayer.role !== "pitcher") {
+    return { team: null, error: "請選擇投手調整角色" };
+  }
+
+  if (targetPlayer.position === position) {
+    return { team, error: null };
+  }
+
+  const players = team.players.map((player) =>
+    player.id === playerId ? { ...player, position } : player,
+  );
+  const nextTeam = rebuildLineupAndPitchers({
+    ...team,
+    players,
+  });
+  const error = validateMajorRoster(nextTeam);
+
+  if (error) {
+    return { team: null, error };
+  }
+
+  return { team: nextTeam, error: null };
+}
+
+export function advanceRotationIndex(team: Team): Team {
+  const nextTeam = rebuildLineupAndPitchers(team);
+  const rotationLength = nextTeam.startingRotation.length;
+
+  if (rotationLength === 0) {
+    return {
+      ...nextTeam,
+      rotationIndex: 0,
+    };
+  }
+
+  return {
+    ...nextTeam,
+    rotationIndex: ((nextTeam.rotationIndex ?? 0) + 1) % rotationLength,
   };
 }

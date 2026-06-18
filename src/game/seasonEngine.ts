@@ -5,6 +5,7 @@ import { applyAiRosterMoves } from "./aiRosterManagement";
 import { applyMinorLeagueDevelopment } from "./minorLeagueDevelopment";
 import { simulateMinorLeagueDay } from "./minorLeagueSimulator";
 import { applyGameRecordToSeasonStats, buildPlayedGameRecord } from "./playerStatsPersistence";
+import { advanceRotationIndex } from "./rosterManagement";
 
 export function getPlayerTeam(league: League): Team {
   const team = league.teams.find((candidate) => candidate.id === league.playerTeamId);
@@ -44,6 +45,16 @@ function applyGameToRecords(teams: Team[], result: GameResult): Team[] {
   });
 }
 
+function advanceRotationsForResult(teams: Team[], result: GameResult): Team[] {
+  return teams.map((team) => {
+    if (team.id !== result.awayTeamId && team.id !== result.homeTeamId) {
+      return team;
+    }
+
+    return advanceRotationIndex(team);
+  });
+}
+
 function chooseHomeAway(playerTeam: Team, opponent: Team, gamesPlayed: number): [Team, Team] {
   return gamesPlayed % 2 === 0 ? [playerTeam, opponent] : [opponent, playerTeam];
 }
@@ -70,6 +81,12 @@ export function playNextGame(league: League, seed = createSeed()): PlayedGameBun
 
   if (aiGame) {
     updatedTeams = applyGameToRecords(updatedTeams, aiGame);
+  }
+
+  updatedTeams = advanceRotationsForResult(updatedTeams, playerGame);
+
+  if (aiGame) {
+    updatedTeams = advanceRotationsForResult(updatedTeams, aiGame);
   }
 
   const playedAt = new Date().toISOString();

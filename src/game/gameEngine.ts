@@ -17,7 +17,7 @@ import type {
 } from "../types/baseball";
 import { createBatterStats, createPitcherStats } from "./statCalculator";
 import { clamp, createRng, type Rng } from "./random";
-import { getMajorPitchers, validateMajorRoster } from "./rosterManagement";
+import { rebuildLineupAndPitchers, validateMajorRoster } from "./rosterManagement";
 
 interface BaseState {
   first: Player | null;
@@ -58,18 +58,24 @@ function emptyBases(): BaseState {
   };
 }
 
-function getStarter(team: Team, seed: number): Player {
-  const majorPitcherIds = new Set(getMajorPitchers(team).map((player) => player.id));
-  const pitchers = team.pitchers
-    .filter((playerId) => majorPitcherIds.has(playerId))
-    .map((playerId) => team.players.find((player) => player.id === playerId))
-    .filter((player): player is Player => Boolean(player));
+function getStarter(team: Team): Player {
+  const normalizedTeam = rebuildLineupAndPitchers(team);
 
-  if (pitchers.length === 0) {
-    throw new Error(`${team.name} 一軍投手不足 1 人`);
+  if (normalizedTeam.startingRotation.length < 4) {
+    throw new Error(`${team.name} 先發輪值不足 4 人`);
   }
 
-  return pitchers[seed % pitchers.length];
+  const playerId =
+    normalizedTeam.startingRotation[
+      (normalizedTeam.rotationIndex ?? 0) % normalizedTeam.startingRotation.length
+    ];
+  const pitcher = normalizedTeam.players.find((player) => player.id === playerId);
+
+  if (!pitcher || pitcher.rosterStatus !== "major" || pitcher.role !== "pitcher" || pitcher.position !== "SP") {
+    throw new Error(`${team.name} 先發輪值包含非一軍先發投手`);
+  }
+
+  return pitcher;
 }
 
 function getLineupPlayer(team: Team, index: number): Player {
@@ -840,8 +846,8 @@ export function simulateGame(awayTeam: Team, homeTeam: Team, seed: number): Game
   const rng = createRng(seed);
   const awayLine = createLine(awayTeam);
   const homeLine = createLine(homeTeam);
-  const awayPitcher = getStarter(awayTeam, seed);
-  const homePitcher = getStarter(homeTeam, seed + 11);
+  const awayPitcher = getStarter(awayTeam);
+  const homePitcher = getStarter(homeTeam);
   const awayBattingStats = createBatterStats(awayTeam);
   const homeBattingStats = createBatterStats(homeTeam);
   const awayPitchingStats = createPitcherStats(awayTeam, awayPitcher);

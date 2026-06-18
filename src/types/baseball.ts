@@ -27,7 +27,7 @@ export type FieldingPosition =
   | "CF"
   | "RF";
 
-export type PitcherPosition = "SP" | "RP";
+export type PitcherPosition = "SP" | "RP" | "CP";
 export type Position = FieldingPosition | PitcherPosition;
 export type LineupSlot = FieldingPosition | "DH";
 
@@ -105,6 +105,8 @@ export interface Team {
   players: Player[];
   lineup: LineupEntry[];
   pitchers: string[];
+  startingRotation: string[];
+  rotationIndex: number;
   record: TeamRecord;
 }
 

@@ -84,6 +84,9 @@
 25. 不得讓 DH 概念破壞守位判斷，也不得為了本次修正改 no-spoiler 或 GameResult 揭露流程。
 26. 升降建議卡片的確認交換是玩家明確操作，不是自動升降；關閉建議只影響 UI，不得改 `rosterStatus`。
 27. 不得為了升降建議 UI 修正改 no-spoiler、`GameResult` 或 pendingLeague 流程。
+28. 投手角色語意為 SP 先發、RP 中繼、CP 終結者；不得從 RP / CP 任意選第一任投手。
+29. `startingRotation` 是選先發投手的唯一來源，且只能包含一軍 SP。
+30. 不得為投手第一階段提前加入 HLD / SV / 疲勞或比賽中換投，除非之後明確要求。
 
 ## MVP 範圍
 

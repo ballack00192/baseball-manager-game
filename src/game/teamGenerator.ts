@@ -2,7 +2,7 @@ import { fictionalTeams } from "../data/namePools";
 import type { League, Team } from "../types/baseball";
 import { createRng, createSeed } from "./random";
 import { generateTeamPlayers } from "./playerGenerator";
-import { buildDefaultLineup, validateMajorRoster } from "./rosterManagement";
+import { buildDefaultLineup, buildStartingRotation, validateMajorRoster } from "./rosterManagement";
 
 export function createTeam(index: number, seed: number, usedNames: Set<string>): Team {
   const rng = createRng(seed + index * 997);
@@ -13,7 +13,7 @@ export function createTeam(index: number, seed: number, usedNames: Set<string>):
   const pitchers = players
     .filter((player) => player.rosterStatus === "major" && player.role === "pitcher")
     .map((player) => player.id);
-  const team = {
+  const team: Team = {
     id,
     city: source.city,
     nickname: source.nickname,
@@ -22,12 +22,15 @@ export function createTeam(index: number, seed: number, usedNames: Set<string>):
     players,
     lineup,
     pitchers,
+    startingRotation: [],
+    rotationIndex: 0,
     record: {
       wins: 0,
       losses: 0,
       ties: 0,
     },
   };
+  team.startingRotation = buildStartingRotation(team);
   const rosterError = validateMajorRoster(team);
 
   if (rosterError) {

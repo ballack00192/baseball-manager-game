@@ -77,6 +77,7 @@
 - 球員必須有 `rosterStatus: "major" | "minor"`。
 - 球員可有 `rosterLockedUntilGame`，升降冷卻剩餘場數以 `league.gamesPlayed` 計算。
 - `Player.position` 不得包含 DH；DH 只能存在於 `LineupSlot`。
+- `PitcherPosition` 包含 SP / RP / CP，第一任投手必須來自 `startingRotation` 中的一軍 SP。
 - `Team.lineup` 使用 `LineupEntry[]`，不是單純 player id 字串陣列。
 - 非 DH lineup slot 必須檢查球員真實守位合法性，DH slot 可由任何一軍野手擔任。
 - 比賽邏輯不得使用二軍球員，`GameResult.lineups` 不得包含二軍球員。
@@ -85,11 +86,14 @@
 - 冷卻中的球員不得參與一二軍交換。
 - 冷卻不需要在比賽後主動清理，UI/helper 以剩餘場數自然判定。
 - 交換後必須重建合法 `lineup` 與 `pitchers`，且 lineup 只能包含一軍野手、pitchers 只能包含一軍投手。
+- 投手角色調整必須重建 `startingRotation`，並驗證一軍 SP 至少 4 人、CP 至少 1 人。
+- 一二軍交換若影響投手，必須重建 `pitchers` 與 `startingRotation`。
 - 玩家球隊升降建議不得自動修改 `rosterStatus`，只能引導既有一換一交換流程。
 - 玩家升降建議的「確認交換」必須使用既有 `swapRosterStatus`，不得繞過冷卻與 roster 合法性驗證。
 - 關閉升降建議只可存在 UI state，不得寫入 `League` 或污染 localStorage。
 - 升降建議不得推薦二軍表現低於最低門檻的球員；年輕高潛力只能作為加分，不能單獨成為升級推薦理由。
 - AI 自動升降不得動玩家球隊，且必須使用既有 roster 驗證與冷卻規則。
+- 本投手階段不得實作比賽中換投、多投手 `GameResult`、HLD / SV 或疲勞。
 - 本階段不用做舊存檔 roster migration，除非之後另行要求。
 
 ## 文件同步

@@ -3,6 +3,7 @@ import type {
   MinorLeagueSeasonBattingStats,
   MinorLeagueSeasonPitchingStats,
   Player,
+  PitcherPosition,
   PlayerSeasonBattingStats,
   PlayerSeasonPitchingStats,
 } from "../types/baseball";
@@ -31,6 +32,7 @@ interface PlayerTableProps {
   currentGamesPlayed: number;
   onPromoteRequest: (playerId: string) => void;
   onSwapWithMajor: (playerId: string) => void;
+  onPitcherRoleChange: (playerId: string, position: PitcherPosition) => void;
   onCancelRosterSwap: () => void;
 }
 
@@ -45,6 +47,7 @@ export function PlayerTable({
   currentGamesPlayed,
   onPromoteRequest,
   onSwapWithMajor,
+  onPitcherRoleChange,
   onCancelRosterSwap,
 }: PlayerTableProps) {
   const selectedMinorPlayer = selectedMinorPlayerId
@@ -94,6 +97,7 @@ export function PlayerTable({
       <PitcherTable
         pitchingStats={pitchingStats}
         players={majorPitchers}
+        onPitcherRoleChange={onPitcherRoleChange}
         renderAction={(player) =>
           selectedMinorPlayer?.role === "pitcher" ? (
             <RosterAction
@@ -126,6 +130,7 @@ export function PlayerTable({
       <PitcherTable
         pitchingStats={minorPitchingStats}
         players={minorPitchers}
+        onPitcherRoleChange={onPitcherRoleChange}
         renderAction={(player) => (
           <RosterAction
             currentGamesPlayed={currentGamesPlayed}
@@ -232,11 +237,13 @@ function BatterTable({
 function PitcherTable({
   players,
   pitchingStats,
+  onPitcherRoleChange,
   renderAction,
   showPitchingRecord = true,
 }: {
   players: Player[];
   pitchingStats: Record<string, PitchingRateStats>;
+  onPitcherRoleChange: (playerId: string, position: PitcherPosition) => void;
   renderAction: (player: Player) => ReactNode;
   showPitchingRecord?: boolean;
 }) {
@@ -260,6 +267,7 @@ function PitcherTable({
               <th>投球數</th>
               <th>好球率</th>
               <th title="尚未記錄守備機會">守備率</th>
+              <th>角色調整</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -298,6 +306,19 @@ function PitcherTable({
                   </td>
                   <td className="numeric-cell" title="尚未記錄守備機會">
                     —
+                  </td>
+                  <td>
+                    <select
+                      aria-label={`${player.name} 投手角色`}
+                      onChange={(event) =>
+                        onPitcherRoleChange(player.id, event.target.value as PitcherPosition)
+                      }
+                      value={player.position}
+                    >
+                      <option value="SP">SP</option>
+                      <option value="RP">RP</option>
+                      <option value="CP">CP</option>
+                    </select>
                   </td>
                   <td>{renderAction(player)}</td>
                 </tr>

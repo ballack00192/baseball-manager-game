@@ -64,17 +64,47 @@ function migrateLeague(league: League): League {
 }
 
 function migrateTeam(team: Team): Team {
-  const players = team.players.map((player) => ({
+  let players = team.players.map((player) => ({
     ...player,
     position: (player.position as string) === "DH" ? "1B" : player.position,
   })) as Player[];
   const hasOldLineup = team.lineup.some((entry) => typeof entry === "string");
+  const hasMajorCloser = players.some(
+    (player) => player.rosterStatus === "major" && player.role === "pitcher" && player.position === "CP",
+  );
 
-  if (!hasOldLineup) {
-    return {
-      ...team,
-      players,
-    };
+  if (!hasMajorCloser) {
+    let promotedCloser = false;
+    players = players.map((player) => {
+      if (
+        !promotedCloser &&
+        player.rosterStatus === "major" &&
+        player.role === "pitcher" &&
+        player.position === "RP"
+      ) {
+        promotedCloser = true;
+        return {
+          ...player,
+          position: "CP",
+        };
+      }
+
+      return player;
+    }) as Player[];
+  }
+
+  if (!hasOldLineup && team.startingRotation && typeof team.rotationIndex === "number") {
+    try {
+      return rebuildLineupAndPitchers({
+        ...team,
+        players,
+      });
+    } catch {
+      return {
+        ...team,
+        players,
+      };
+    }
   }
 
   try {
