@@ -239,6 +239,10 @@ h3 {
   border-bottom: 1px dashed #d7dfd2;
 }
 
+.play-log li:first-child {
+  font-weight: 700;
+}
+
 .playback-controls {
   display: flex;
   flex-wrap: wrap;
@@ -259,6 +263,11 @@ h3 {
   padding: 0 0.75rem;
 }
 
+.page-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
 @media (max-width: 900px) {
   .topbar,
   .section-heading {
@@ -270,5 +279,13 @@ h3 {
   .grid,
   .stat-columns {
     grid-template-columns: 1fr;
+  }
+
+  .page-actions {
+    justify-content: stretch;
+  }
+
+  .page-actions .primary-button {
+    width: 100%;
   }
 }

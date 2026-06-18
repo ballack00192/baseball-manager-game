@@ -62,6 +62,7 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
     () => result.events.slice(0, eventCursor),
     [eventCursor, result.events],
   );
+  const displayedEvents = useMemo(() => [...visibleEvents].reverse(), [visibleEvents]);
   const latestEvent = visibleEvents.at(-1);
   const latestPitch = [...visibleEvents].reverse().find(isPitchEvent);
   const isComplete = eventCursor >= result.events.length;
@@ -108,9 +109,18 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
   const handleModeChange = (mode: PlaybackMode) => {
     setRequestedPlaybackMode(mode);
 
-    if (mode !== activePlaybackMode) {
-      setPendingPlaybackMode(mode);
+    if (mode === activePlaybackMode) {
+      setPendingPlaybackMode(null);
+      return;
     }
+
+    if (isSafePlaybackModeSwitchPoint(result.events, eventCursor)) {
+      setActivePlaybackMode(mode);
+      setPendingPlaybackMode(null);
+      return;
+    }
+
+    setPendingPlaybackMode(mode);
   };
 
   const handleStep = () => {
@@ -148,9 +158,6 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
             {playerWon ? "，你的球隊拿下勝利" : ""}
           </p>
         </div>
-        <button className="primary-button" onClick={onBack} type="button">
-          返回球隊總覽
-        </button>
       </header>
 
       <section className="section playback-panel">
@@ -231,6 +238,20 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
 
       <section className="section">
         <div className="section-heading">
+          <h2>戰報文字區</h2>
+          <span>
+            已播放 {visibleEvents.length} / {result.events.length} 個事件，最新事件在最上方
+          </span>
+        </div>
+        <ol className="play-log">
+          {displayedEvents.map((event) => (
+            <li key={event.id}>{event.description}</li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="section">
+        <div className="section-heading">
           <h2>Box Score</h2>
           <span>失誤目前固定為 0</span>
         </div>
@@ -286,18 +307,10 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
         </div>
       </section>
 
-      <section className="section">
-        <div className="section-heading">
-          <h2>戰報文字區</h2>
-          <span>
-            已播放 {visibleEvents.length} / {result.events.length} 個事件
-          </span>
-        </div>
-        <ol className="play-log">
-          {visibleEvents.map((event) => (
-            <li key={event.id}>{event.description}</li>
-          ))}
-        </ol>
+      <section className="page-actions">
+        <button className="primary-button" onClick={onBack} type="button">
+          返回球隊總覽
+        </button>
       </section>
     </main>
   );
@@ -352,6 +365,29 @@ function nextCursor(events: GameEvent[], current: number, mode: PlaybackMode): n
   }
 
   return next;
+}
+
+function isSafePlaybackModeSwitchPoint(events: GameEvent[], eventCursor: number): boolean {
+  if (eventCursor === 0) {
+    return true;
+  }
+
+  if (eventCursor >= events.length) {
+    return true;
+  }
+
+  const nextEvent = events[eventCursor];
+  const previousEvent = events[eventCursor - 1];
+
+  if (nextEvent?.type === "inningStart") {
+    return true;
+  }
+
+  if (previousEvent?.type === "inningEnd") {
+    return true;
+  }
+
+  return false;
 }
 
 function basesLabel(bases: BaseSnapshot): string {
