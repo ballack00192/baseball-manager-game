@@ -51,7 +51,11 @@ export function TeamOverview({
 
       <div className="grid">
         <div>
-          <PlayerTable players={playerTeam.players} />
+          <PlayerTable
+            battingStats={league.playerSeasonStats.batting}
+            pitchingStats={league.playerSeasonStats.pitching}
+            players={playerTeam.players}
+          />
         </div>
         <LeagueStandings teams={league.teams} playerTeamId={playerTeam.id} />
       </div>

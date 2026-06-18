@@ -65,6 +65,9 @@
 6. 比賽頁壘包顯示與 B/S/O 顯示只能根據目前已揭露狀態 render。
 7. 目前投手 / 打者顯示不得破壞 no-spoiler，只能使用 `visibleEvents` 已揭露資訊或賽前 lineup identity。
 8. 不得為了 UI 顯示另行改動核心 game logic、播放邏輯或保存邏輯。
+9. UI 顯示成績時必須區分能力值與實績；能力值可放 tooltip 或詳情，不得冒充賽季成績。
+10. 沒有真實守備資料時守備率應顯示 `—`，不得用假數據或 `defense` 能力值代替。
+11. 不得為了球隊總覽 UI 修改 game engine。
 
 ## MVP 範圍
 

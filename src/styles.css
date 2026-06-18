@@ -390,6 +390,27 @@ h3 {
   overflow-x: auto;
 }
 
+.player-stats-table th,
+.player-stats-table td {
+  text-align: center;
+}
+
+.player-stats-table th:first-child,
+.player-stats-table td:first-child {
+  text-align: left;
+}
+
+.numeric-cell,
+.stat-rate {
+  font-variant-numeric: tabular-nums;
+}
+
+.player-name-tooltip {
+  cursor: help;
+  text-decoration: underline dotted #7e9677;
+  text-underline-offset: 3px;
+}
+
 .highlight-row td {
   background: #edf6e6;
   font-weight: 700;
