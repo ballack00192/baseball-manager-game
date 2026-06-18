@@ -67,6 +67,14 @@
 - 新增統計欄位時必須同步考慮舊 localStorage 存檔 migration。
 - 盜壘與盜壘失敗欄位目前可保留為 0，除非另行實作盜壘事件。
 
+## Roster 規則
+
+- 球員必須有 `rosterStatus: "major" | "minor"`。
+- 比賽邏輯不得使用二軍球員，`GameResult.lineups` 不得包含二軍球員。
+- 一軍 / 二軍交換後必須維持一軍 28 人、二軍 12 人。
+- 交換後必須重建合法 `lineup` 與 `pitchers`，且 lineup 只能包含一軍野手、pitchers 只能包含一軍投手。
+- 本階段不用做舊存檔 roster migration，除非之後另行要求。
+
 ## 文件同步
 
 - 修改功能、限制、啟動方式或開發流程時，要同步更新 `README.md` 與 `AI_RULES.md`。

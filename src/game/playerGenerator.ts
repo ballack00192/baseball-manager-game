@@ -6,12 +6,54 @@ import {
   usInspiredFirstNames,
   usInspiredLastNames,
 } from "../data/namePools";
-import type { BattingHand, Player, Position, ThrowingHand } from "../types/baseball";
+import type { BattingHand, Player, Position, RosterStatus, ThrowingHand } from "../types/baseball";
 import type { Rng } from "./random";
 import { clamp } from "./random";
 
-const batterPositions: Position[] = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH"];
-const pitcherPositions: Position[] = ["SP", "SP", "SP", "RP", "RP"];
+const batterPositions: Position[] = [
+  "C",
+  "1B",
+  "2B",
+  "3B",
+  "SS",
+  "LF",
+  "CF",
+  "RF",
+  "DH",
+  "C",
+  "1B",
+  "2B",
+  "3B",
+  "SS",
+  "LF",
+  "CF",
+  "RF",
+  "DH",
+  "LF",
+  "RF",
+];
+const pitcherPositions: Position[] = [
+  "SP",
+  "SP",
+  "SP",
+  "SP",
+  "SP",
+  "RP",
+  "RP",
+  "RP",
+  "RP",
+  "RP",
+  "RP",
+  "RP",
+  "RP",
+  "RP",
+  "SP",
+  "SP",
+  "SP",
+  "RP",
+  "RP",
+  "RP",
+];
 
 function rating(rng: Rng, floor = 20, ceiling = 100): number {
   const blended = (rng.next() + rng.next() + rng.next()) / 3;
@@ -48,6 +90,7 @@ export function generateBatter(
   teamId: string,
   index: number,
   position: Position,
+  rosterStatus: RosterStatus,
   usedNames: Set<string>,
 ): Player {
   return {
@@ -68,6 +111,7 @@ export function generateBatter(
     stamina: rating(rng, 20, 55),
     movement: rating(rng, 20, 45),
     potential: rating(rng, 45, 100),
+    rosterStatus,
   };
 }
 
@@ -76,6 +120,7 @@ export function generatePitcher(
   teamId: string,
   index: number,
   position: Position,
+  rosterStatus: RosterStatus,
   usedNames: Set<string>,
 ): Player {
   return {
@@ -96,15 +141,16 @@ export function generatePitcher(
     stamina: rating(rng, 35, 96),
     movement: rating(rng, 35, 96),
     potential: rating(rng, 45, 100),
+    rosterStatus,
   };
 }
 
 export function generateTeamPlayers(rng: Rng, teamId: string, usedNames: Set<string>): Player[] {
   const batters = batterPositions.map((position, index) =>
-    generateBatter(rng, teamId, index + 1, position, usedNames),
+    generateBatter(rng, teamId, index + 1, position, index < 14 ? "major" : "minor", usedNames),
   );
   const pitchers = pitcherPositions.map((position, index) =>
-    generatePitcher(rng, teamId, index + 1, position, usedNames),
+    generatePitcher(rng, teamId, index + 1, position, index < 14 ? "major" : "minor", usedNames),
   );
 
   return [...batters, ...pitchers];

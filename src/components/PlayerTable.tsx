@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Player, PlayerSeasonBattingStats, PlayerSeasonPitchingStats } from "../types/baseball";
 import { formatInningsPitched } from "../game/statCalculator";
 import {
@@ -14,11 +15,32 @@ interface PlayerTableProps {
   players: Player[];
   battingStats: Record<string, PlayerSeasonBattingStats>;
   pitchingStats: Record<string, PlayerSeasonPitchingStats>;
+  selectedMinorPlayerId: string | null;
+  rosterMessage: string | null;
+  onPromoteRequest: (playerId: string) => void;
+  onSwapWithMajor: (playerId: string) => void;
+  onCancelRosterSwap: () => void;
 }
 
-export function PlayerTable({ players, battingStats, pitchingStats }: PlayerTableProps) {
-  const batters = players.filter((player) => player.role === "batter");
-  const pitchers = players.filter((player) => player.role === "pitcher");
+export function PlayerTable({
+  players,
+  battingStats,
+  pitchingStats,
+  selectedMinorPlayerId,
+  rosterMessage,
+  onPromoteRequest,
+  onSwapWithMajor,
+  onCancelRosterSwap,
+}: PlayerTableProps) {
+  const selectedMinorPlayer = selectedMinorPlayerId
+    ? players.find((player) => player.id === selectedMinorPlayerId)
+    : null;
+  const majorPlayers = players.filter((player) => player.rosterStatus === "major");
+  const minorPlayers = players.filter((player) => player.rosterStatus === "minor");
+  const majorBatters = majorPlayers.filter((player) => player.role === "batter");
+  const majorPitchers = majorPlayers.filter((player) => player.role === "pitcher");
+  const minorBatters = minorPlayers.filter((player) => player.role === "batter");
+  const minorPitchers = minorPlayers.filter((player) => player.role === "pitcher");
 
   return (
     <section className="section">
@@ -26,7 +48,96 @@ export function PlayerTable({ players, battingStats, pitchingStats }: PlayerTabl
         <h2>球員列表</h2>
         <span>表格顯示賽季成績，能力值請移到姓名查看</span>
       </div>
-      <h3>野手</h3>
+      <div className="roster-swap-panel">
+        <span>一軍名單 {majorPlayers.length} / 28</span>
+        <span>二軍名單 {minorPlayers.length}</span>
+        {rosterMessage ? <strong>{rosterMessage}</strong> : null}
+        {selectedMinorPlayer ? (
+          <button className="ghost-button compact-button" onClick={onCancelRosterSwap} type="button">
+            取消交換
+          </button>
+        ) : null}
+      </div>
+
+      <h3>一軍野手</h3>
+      <BatterTable
+        players={majorBatters}
+        battingStats={battingStats}
+        renderAction={(player) =>
+          selectedMinorPlayer?.role === "batter" ? (
+            <button
+              className="ghost-button compact-button"
+              onClick={() => onSwapWithMajor(player.id)}
+              type="button"
+            >
+              與此球員交換
+            </button>
+          ) : null
+        }
+      />
+
+      <h3>一軍投手</h3>
+      <PitcherTable
+        pitchingStats={pitchingStats}
+        players={majorPitchers}
+        renderAction={(player) =>
+          selectedMinorPlayer?.role === "pitcher" ? (
+            <button
+              className="ghost-button compact-button"
+              onClick={() => onSwapWithMajor(player.id)}
+              type="button"
+            >
+              與此球員交換
+            </button>
+          ) : null
+        }
+      />
+
+      <h3>二軍野手</h3>
+      <BatterTable
+        players={minorBatters}
+        battingStats={battingStats}
+        renderAction={(player) => (
+          <button
+            className="ghost-button compact-button"
+            disabled={Boolean(selectedMinorPlayerId)}
+            onClick={() => onPromoteRequest(player.id)}
+            type="button"
+          >
+            升上一軍
+          </button>
+        )}
+      />
+
+      <h3>二軍投手</h3>
+      <PitcherTable
+        pitchingStats={pitchingStats}
+        players={minorPitchers}
+        renderAction={(player) => (
+          <button
+            className="ghost-button compact-button"
+            disabled={Boolean(selectedMinorPlayerId)}
+            onClick={() => onPromoteRequest(player.id)}
+            type="button"
+          >
+            升上一軍
+          </button>
+        )}
+      />
+    </section>
+  );
+}
+
+function BatterTable({
+  players,
+  battingStats,
+  renderAction,
+}: {
+  players: Player[];
+  battingStats: Record<string, PlayerSeasonBattingStats>;
+  renderAction: (player: Player) => ReactNode;
+}) {
+  return (
       <div className="table-wrap">
         <table className="player-stats-table">
           <thead>
@@ -42,10 +153,11 @@ export function PlayerTable({ players, battingStats, pitchingStats }: PlayerTabl
               <th>SB</th>
               <th>BB/SO</th>
               <th title="尚未記錄守備機會">守備率</th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody>
-            {batters.map((player) => {
+            {players.map((player) => {
               const stats = battingStats[player.id];
               const rates = calculateBatterRates(stats);
 
@@ -68,14 +180,26 @@ export function PlayerTable({ players, battingStats, pitchingStats }: PlayerTabl
                   <td className="numeric-cell" title="尚未記錄守備機會">
                     —
                   </td>
+                  <td>{renderAction(player)}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
+  );
+}
 
-      <h3>投手</h3>
+function PitcherTable({
+  players,
+  pitchingStats,
+  renderAction,
+}: {
+  players: Player[];
+  pitchingStats: Record<string, PlayerSeasonPitchingStats>;
+  renderAction: (player: Player) => ReactNode;
+}) {
+  return (
       <div className="table-wrap">
         <table className="player-stats-table">
           <thead>
@@ -95,10 +219,11 @@ export function PlayerTable({ players, battingStats, pitchingStats }: PlayerTabl
               <th>投球數</th>
               <th>好球率</th>
               <th title="尚未記錄守備機會">守備率</th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody>
-            {pitchers.map((player) => {
+            {players.map((player) => {
               const stats = pitchingStats[player.id];
               const rates = calculatePitcherRates(stats);
 
@@ -131,13 +256,13 @@ export function PlayerTable({ players, battingStats, pitchingStats }: PlayerTabl
                   <td className="numeric-cell" title="尚未記錄守備機會">
                     —
                   </td>
+                  <td>{renderAction(player)}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
-    </section>
   );
 }
 

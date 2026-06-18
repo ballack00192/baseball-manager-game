@@ -124,6 +124,13 @@ h3 {
   padding: 0 1rem;
 }
 
+.compact-button {
+  min-height: 34px;
+  padding: 0 0.7rem;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
 .primary-button {
   background: #215c37;
   color: white;
@@ -409,6 +416,22 @@ h3 {
   cursor: help;
   text-decoration: underline dotted #7e9677;
   text-underline-offset: 3px;
+}
+
+.roster-swap-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 1rem;
+  border-bottom: 1px solid #d7dfd2;
+  background: #f8faf5;
+  color: #60705f;
+  font-size: 0.9rem;
+}
+
+.roster-swap-panel strong {
+  color: #24412b;
 }
 
 .highlight-row td {

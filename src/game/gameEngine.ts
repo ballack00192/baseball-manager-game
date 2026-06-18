@@ -17,6 +17,7 @@ import type {
 } from "../types/baseball";
 import { createBatterStats, createPitcherStats } from "./statCalculator";
 import { clamp, createRng, type Rng } from "./random";
+import { getMajorPitchers } from "./rosterManagement";
 
 interface BaseState {
   first: Player | null;
@@ -58,12 +59,14 @@ function emptyBases(): BaseState {
 }
 
 function getStarter(team: Team, seed: number): Player {
+  const majorPitcherIds = new Set(getMajorPitchers(team).map((player) => player.id));
   const pitchers = team.pitchers
+    .filter((playerId) => majorPitcherIds.has(playerId))
     .map((playerId) => team.players.find((player) => player.id === playerId))
     .filter((player): player is Player => Boolean(player));
 
   if (pitchers.length === 0) {
-    throw new Error(`${team.name} has no pitchers`);
+    throw new Error(`${team.name} 一軍投手不足 1 人`);
   }
 
   return pitchers[seed % pitchers.length];
@@ -75,6 +78,10 @@ function getLineupPlayer(team: Team, index: number): Player {
 
   if (!player) {
     throw new Error(`Missing lineup player ${playerId} for ${team.name}`);
+  }
+
+  if (player.rosterStatus !== "major" || player.role !== "batter") {
+    throw new Error(`${team.name} 先發打線包含非一軍野手`);
   }
 
   return player;
@@ -819,6 +826,20 @@ function ensureInningSlots(line: TeamGameLine, innings: number): void {
 }
 
 export function simulateGame(awayTeam: Team, homeTeam: Team, seed: number): GameResult {
+  if (awayTeam.lineup.length < 9 || awayTeam.lineup.some((playerId) => {
+    const player = awayTeam.players.find((candidate) => candidate.id === playerId);
+    return !player || player.role !== "batter" || player.rosterStatus !== "major";
+  })) {
+    throw new Error(`${awayTeam.name} 一軍野手不足 9 人`);
+  }
+
+  if (homeTeam.lineup.length < 9 || homeTeam.lineup.some((playerId) => {
+    const player = homeTeam.players.find((candidate) => candidate.id === playerId);
+    return !player || player.role !== "batter" || player.rosterStatus !== "major";
+  })) {
+    throw new Error(`${homeTeam.name} 一軍野手不足 9 人`);
+  }
+
   const rng = createRng(seed);
   const awayLine = createLine(awayTeam);
   const homeLine = createLine(homeTeam);

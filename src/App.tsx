@@ -3,7 +3,7 @@ import { GameResult } from "./components/GameResult";
 import { TeamOverview } from "./components/TeamOverview";
 import { getNextOpponent, getPlayerTeam, playNextGame } from "./game/seasonEngine";
 import { loadOrCreateLeague, resetSaveGame, saveLeague } from "./storage/saveGame";
-import type { GameResult as GameResultType, League } from "./types/baseball";
+import type { GameResult as GameResultType, League, Team } from "./types/baseball";
 
 type View = "overview" | "result";
 
@@ -45,6 +45,16 @@ export default function App() {
     setView("overview");
   };
 
+  const handleRosterChange = (updatedTeam: Team) => {
+    const updatedLeague = {
+      ...league,
+      teams: league.teams.map((team) => (team.id === updatedTeam.id ? updatedTeam : team)),
+    };
+
+    setLeague(updatedLeague);
+    saveLeague(updatedLeague);
+  };
+
   if (view === "result" && latestResult) {
     return (
       <GameResult
@@ -61,6 +71,7 @@ export default function App() {
       league={league}
       playerTeam={playerTeam}
       nextOpponent={nextOpponent}
+      onRosterChange={handleRosterChange}
       onStartGame={handleStartGame}
       onRestartLeague={handleRestartLeague}
     />

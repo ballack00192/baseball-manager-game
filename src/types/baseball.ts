@@ -5,6 +5,7 @@ export type HalfInningSide = "top" | "bottom";
 export type PlaybackMode = "halfInning" | "pitch";
 export type PlaybackSpeed = "slow" | "normal" | "fast" | "instant";
 export type PitchingDecision = "W" | "L" | "ND" | "SV" | "HLD";
+export type RosterStatus = "major" | "minor";
 
 export type Position =
   | "C"
@@ -56,6 +57,7 @@ export interface Player {
   stamina: number;
   movement: number;
   potential: number;
+  rosterStatus: RosterStatus;
 }
 
 export interface TeamRecord {

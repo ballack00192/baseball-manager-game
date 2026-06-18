@@ -1,5 +1,7 @@
+import { useState } from "react";
 import type { League, Team } from "../types/baseball";
 import { recordLabel } from "../game/statCalculator";
+import { swapRosterStatus } from "../game/rosterManagement";
 import { PlayerTable } from "./PlayerTable";
 import { LeagueStandings } from "./LeagueStandings";
 
@@ -7,6 +9,7 @@ interface TeamOverviewProps {
   league: League;
   playerTeam: Team;
   nextOpponent: Team;
+  onRosterChange: (team: Team) => void;
   onStartGame: () => void;
   onRestartLeague: () => void;
 }
@@ -15,9 +18,40 @@ export function TeamOverview({
   league,
   playerTeam,
   nextOpponent,
+  onRosterChange,
   onStartGame,
   onRestartLeague,
 }: TeamOverviewProps) {
+  const [selectedMinorPlayerId, setSelectedMinorPlayerId] = useState<string | null>(null);
+  const [rosterMessage, setRosterMessage] = useState<string | null>(null);
+
+  const handlePromoteRequest = (playerId: string) => {
+    setSelectedMinorPlayerId(playerId);
+    setRosterMessage("請選擇一名同角色一軍球員下放");
+  };
+
+  const handleSwap = (majorPlayerId: string) => {
+    if (!selectedMinorPlayerId) {
+      return;
+    }
+
+    const result = swapRosterStatus(playerTeam, majorPlayerId, selectedMinorPlayerId);
+
+    if (!result.team) {
+      setRosterMessage(result.error ?? "交換失敗");
+      return;
+    }
+
+    onRosterChange(result.team);
+    setSelectedMinorPlayerId(null);
+    setRosterMessage("名單交換完成");
+  };
+
+  const handleCancelSwap = () => {
+    setSelectedMinorPlayerId(null);
+    setRosterMessage(null);
+  };
+
   return (
     <main className="layout">
       <header className="topbar">
@@ -53,8 +87,13 @@ export function TeamOverview({
         <div>
           <PlayerTable
             battingStats={league.playerSeasonStats.batting}
+            onCancelRosterSwap={handleCancelSwap}
+            onPromoteRequest={handlePromoteRequest}
+            onSwapWithMajor={handleSwap}
             pitchingStats={league.playerSeasonStats.pitching}
             players={playerTeam.players}
+            rosterMessage={rosterMessage}
+            selectedMinorPlayerId={selectedMinorPlayerId}
           />
         </div>
         <LeagueStandings teams={league.teams} playerTeamId={playerTeam.id} />

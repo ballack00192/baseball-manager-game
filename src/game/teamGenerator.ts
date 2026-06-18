@@ -2,16 +2,21 @@ import { fictionalTeams } from "../data/namePools";
 import type { League, Team } from "../types/baseball";
 import { createRng, createSeed } from "./random";
 import { generateTeamPlayers } from "./playerGenerator";
+import { validateMajorRoster } from "./rosterManagement";
 
 export function createTeam(index: number, seed: number, usedNames: Set<string>): Team {
   const rng = createRng(seed + index * 997);
   const source = fictionalTeams[index];
   const id = `team-${index + 1}`;
   const players = generateTeamPlayers(rng, id, usedNames);
-  const lineup = players.filter((player) => player.role === "batter").map((player) => player.id);
-  const pitchers = players.filter((player) => player.role === "pitcher").map((player) => player.id);
-
-  return {
+  const lineup = players
+    .filter((player) => player.rosterStatus === "major" && player.role === "batter")
+    .slice(0, 9)
+    .map((player) => player.id);
+  const pitchers = players
+    .filter((player) => player.rosterStatus === "major" && player.role === "pitcher")
+    .map((player) => player.id);
+  const team = {
     id,
     city: source.city,
     nickname: source.nickname,
@@ -26,6 +31,13 @@ export function createTeam(index: number, seed: number, usedNames: Set<string>):
       ties: 0,
     },
   };
+  const rosterError = validateMajorRoster(team);
+
+  if (rosterError) {
+    throw new Error(`Invalid generated roster for ${team.name}: ${rosterError}`);
+  }
+
+  return team;
 }
 
 export function createLeague(seed = createSeed()): League {
