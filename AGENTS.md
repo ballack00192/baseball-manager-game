@@ -76,6 +76,9 @@
 
 - 球員必須有 `rosterStatus: "major" | "minor"`。
 - 球員可有 `rosterLockedUntilGame`，升降冷卻剩餘場數以 `league.gamesPlayed` 計算。
+- `Player.position` 不得包含 DH；DH 只能存在於 `LineupSlot`。
+- `Team.lineup` 使用 `LineupEntry[]`，不是單純 player id 字串陣列。
+- 非 DH lineup slot 必須檢查球員真實守位合法性，DH slot 可由任何一軍野手擔任。
 - 比賽邏輯不得使用二軍球員，`GameResult.lineups` 不得包含二軍球員。
 - 一軍 / 二軍交換後必須維持一軍 28 人、二軍 12 人。
 - 一二軍交換成功後才設定冷卻，升上一軍與下放二軍兩名球員都要鎖到 `currentGamesPlayed + 3`。
@@ -83,6 +86,9 @@
 - 冷卻不需要在比賽後主動清理，UI/helper 以剩餘場數自然判定。
 - 交換後必須重建合法 `lineup` 與 `pitchers`，且 lineup 只能包含一軍野手、pitchers 只能包含一軍投手。
 - 玩家球隊升降建議不得自動修改 `rosterStatus`，只能引導既有一換一交換流程。
+- 玩家升降建議的「確認交換」必須使用既有 `swapRosterStatus`，不得繞過冷卻與 roster 合法性驗證。
+- 關閉升降建議只可存在 UI state，不得寫入 `League` 或污染 localStorage。
+- 升降建議不得推薦二軍表現低於最低門檻的球員；年輕高潛力只能作為加分，不能單獨成為升級推薦理由。
 - AI 自動升降不得動玩家球隊，且必須使用既有 roster 驗證與冷卻規則。
 - 本階段不用做舊存檔 roster migration，除非之後另行要求。
 

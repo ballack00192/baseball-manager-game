@@ -1,5 +1,6 @@
-import type { League } from "../types/baseball";
+import type { League, Player, Team } from "../types/baseball";
 import { createLeague } from "../game/teamGenerator";
+import { rebuildLineupAndPitchers } from "../game/rosterManagement";
 
 const SAVE_KEY = "fictional-baseball-manager-mvp";
 
@@ -43,8 +44,11 @@ export function loadOrCreateLeague(): League {
 }
 
 function migrateLeague(league: League): League {
+  const teams = league.teams.map((team) => migrateTeam(team));
+
   return {
     ...league,
+    teams,
     gameRecords: league.gameRecords ?? [],
     playerSeasonStats: {
       batting: league.playerSeasonStats?.batting ?? {},
@@ -57,4 +61,33 @@ function migrateLeague(league: League): League {
     developmentLog: league.developmentLog ?? [],
     rosterTransactionLog: league.rosterTransactionLog ?? [],
   };
+}
+
+function migrateTeam(team: Team): Team {
+  const players = team.players.map((player) => ({
+    ...player,
+    position: (player.position as string) === "DH" ? "1B" : player.position,
+  })) as Player[];
+  const hasOldLineup = team.lineup.some((entry) => typeof entry === "string");
+
+  if (!hasOldLineup) {
+    return {
+      ...team,
+      players,
+    };
+  }
+
+  try {
+    return rebuildLineupAndPitchers({
+      ...team,
+      players,
+      lineup: [],
+    });
+  } catch {
+    return {
+      ...team,
+      players,
+      lineup: [],
+    };
+  }
 }

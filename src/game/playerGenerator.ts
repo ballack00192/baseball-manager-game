@@ -6,11 +6,18 @@ import {
   usInspiredFirstNames,
   usInspiredLastNames,
 } from "../data/namePools";
-import type { BattingHand, Player, Position, RosterStatus, ThrowingHand } from "../types/baseball";
+import type {
+  BattingHand,
+  FieldingPosition,
+  PitcherPosition,
+  Player,
+  RosterStatus,
+  ThrowingHand,
+} from "../types/baseball";
 import type { Rng } from "./random";
 import { clamp } from "./random";
 
-const batterPositions: Position[] = [
+const batterPositions: FieldingPosition[] = [
   "C",
   "1B",
   "2B",
@@ -19,7 +26,6 @@ const batterPositions: Position[] = [
   "LF",
   "CF",
   "RF",
-  "DH",
   "C",
   "1B",
   "2B",
@@ -28,11 +34,12 @@ const batterPositions: Position[] = [
   "LF",
   "CF",
   "RF",
-  "DH",
   "LF",
   "RF",
+  "1B",
+  "CF",
 ];
-const pitcherPositions: Position[] = [
+const pitcherPositions: PitcherPosition[] = [
   "SP",
   "SP",
   "SP",
@@ -89,7 +96,7 @@ export function generateBatter(
   rng: Rng,
   teamId: string,
   index: number,
-  position: Position,
+  position: FieldingPosition,
   rosterStatus: RosterStatus,
   usedNames: Set<string>,
 ): Player {
@@ -119,7 +126,7 @@ export function generatePitcher(
   rng: Rng,
   teamId: string,
   index: number,
-  position: Position,
+  position: PitcherPosition,
   rosterStatus: RosterStatus,
   usedNames: Set<string>,
 ): Player {

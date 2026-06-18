@@ -6,41 +6,28 @@ import type {
   PlayerRole,
   PlayerSeasonBattingStats,
   PlayerSeasonPitchingStats,
-  Position,
+  FieldingPosition,
+  LineupSlot,
   RosterRecommendation,
   Team,
 } from "../types/baseball";
-import { isRosterLocked } from "./rosterManagement";
+import { getLineupSlotForPlayer, isPositionCompatibleWithSlot, isRosterLocked } from "./rosterManagement";
 import { calculateBatterRates, calculatePitcherRates, formatAverage, formatDecimal } from "./seasonStatFormatters";
 
 type BatterStats = PlayerSeasonBattingStats | MinorLeagueSeasonBattingStats | undefined;
 type PitcherStats = PlayerSeasonPitchingStats | MinorLeagueSeasonPitchingStats | undefined;
 
-function positionGroup(position: Position): "C" | "IF" | "OF" | "DH" | "P" {
-  if (position === "C") return "C";
-  if (["1B", "2B", "3B", "SS"].includes(position)) return "IF";
-  if (["LF", "CF", "RF"].includes(position)) return "OF";
-  if (position === "DH") return "DH";
-  return "P";
+interface RosterRecommendationOptions {
+  limit?: number;
 }
 
-function areBatterPositionsCompatible(promoted: Player, demoted: Player): boolean {
-  const promotedGroup = positionGroup(promoted.position);
-  const demotedGroup = positionGroup(demoted.position);
-
-  if (promotedGroup === "C" || demotedGroup === "C") {
-    return promoted.position === "C" && demoted.position === "C";
+function areBatterPositionsCompatible(promoted: Player, demoted: Player, demotedLineupSlot: LineupSlot | null): boolean {
+  if (demotedLineupSlot === "DH") {
+    return true;
   }
 
-  if (promotedGroup === "DH") {
-    return ["DH", "IF", "OF"].includes(demotedGroup);
-  }
-
-  if (demotedGroup === "DH") {
-    return ["DH", "IF", "OF"].includes(promotedGroup);
-  }
-
-  return promotedGroup === demotedGroup;
+  const targetSlot = demotedLineupSlot ?? (demoted.position as FieldingPosition);
+  return isPositionCompatibleWithSlot(promoted.position as FieldingPosition, targetSlot);
 }
 
 function arePitcherRolesCompatible(promoted: Player, demoted: Player): boolean {
@@ -96,17 +83,62 @@ function batterPromoteScore(player: Player, stats: MinorLeagueSeasonBattingStats
   }
 
   const rates = calculateBatterRates(stats);
+  const hitterBbSo = bbSo(stats);
+
+  if (
+    (rates.OPS < 0.6 && rates.AVG < 0.22) ||
+    rates.OPS < 0.5 ||
+    rates.AVG < 0.18 ||
+    (hitterBbSo === 0 && rates.AVG < 0.23)
+  ) {
+    return { score: 0, reasons: [] };
+  }
+
+  const meetsMinimumPerformance =
+    rates.OPS >= 0.7 ||
+    rates.AVG >= 0.26 ||
+    rates.OBP >= 0.33 ||
+    rates.SLG >= 0.4 ||
+    stats.HR >= 2 ||
+    stats.RBI >= 8 ||
+    (stats.SB >= 3 && rates.AVG >= 0.23);
+
+  if (!meetsMinimumPerformance) {
+    return { score: 0, reasons: [] };
+  }
+
   let score = 0;
   const reasons: string[] = ["二軍球員 PA 已達建議樣本數"];
+
+  if (rates.OPS >= 0.7) {
+    score += 12;
+    reasons.push(`二軍 OPS ${formatAverage(rates.OPS)} 通過最低門檻`);
+  }
 
   if (rates.OPS >= 0.8) {
     score += 30;
     reasons.push(`二軍 OPS ${formatAverage(rates.OPS)} 達升上一軍門檻`);
   }
 
+  if (rates.AVG >= 0.26) {
+    score += 8;
+  }
+
   if (rates.AVG >= 0.3) {
     score += 18;
     reasons.push(`二軍 AVG ${formatAverage(rates.AVG)} 表現突出`);
+  }
+
+  if (rates.OBP >= 0.33) {
+    score += 6;
+  }
+
+  if (rates.SLG >= 0.4) {
+    score += 6;
+  }
+
+  if (stats.HR >= 2 || stats.RBI >= 8) {
+    score += 6;
   }
 
   if (stats.HR >= 3 || stats.RBI >= 12) {
@@ -207,7 +239,9 @@ function buildBatterRecommendations(league: League, team: Team): RosterRecommend
     if (promote.score === 0) continue;
 
     for (const major of majorBatters) {
-      if (isRosterLocked(major, league.gamesPlayed) || !areBatterPositionsCompatible(minor, major)) {
+      const demotedLineupSlot = getLineupSlotForPlayer(team, major.id);
+
+      if (isRosterLocked(major, league.gamesPlayed) || !areBatterPositionsCompatible(minor, major, demotedLineupSlot)) {
         continue;
       }
 
@@ -225,12 +259,16 @@ function buildBatterRecommendations(league: League, team: Team): RosterRecommend
         demotedPlayerId: major.id,
         demotedPlayerName: major.name,
         score,
-        reasons: [...promote.reasons, ...demote.reasons, "守位群組相容"],
+        reasons: [
+          ...promote.reasons,
+          ...demote.reasons,
+          demotedLineupSlot === "DH" ? "下放候選目前擔任 DH，任何野手可替換" : "守位相容",
+        ],
       });
     }
   }
 
-  return recommendations.sort((first, second) => second.score - first.score).slice(0, 3);
+  return recommendations.sort((first, second) => second.score - first.score);
 }
 
 function buildPitcherRecommendations(league: League, team: Team): RosterRecommendation[] {
@@ -268,18 +306,26 @@ function buildPitcherRecommendations(league: League, team: Team): RosterRecommen
     }
   }
 
-  return recommendations.sort((first, second) => second.score - first.score).slice(0, 3);
+  return recommendations.sort((first, second) => second.score - first.score);
 }
 
-export function buildRosterRecommendations(league: League, team: Team): RosterRecommendation[] {
+export function buildRosterRecommendations(
+  league: League,
+  team: Team,
+  options: RosterRecommendationOptions = {},
+): RosterRecommendation[] {
   if (league.gamesPlayed < 5) {
     return [];
   }
 
-  return [
+  const recommendations = [
     ...buildBatterRecommendations(league, team),
     ...buildPitcherRecommendations(league, team),
   ].sort((first, second) => second.score - first.score);
+
+  return typeof options.limit === "number"
+    ? recommendations.slice(0, options.limit)
+    : recommendations;
 }
 
 export function recommendationLabel(type: PlayerRole): string {

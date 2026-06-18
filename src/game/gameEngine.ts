@@ -17,7 +17,7 @@ import type {
 } from "../types/baseball";
 import { createBatterStats, createPitcherStats } from "./statCalculator";
 import { clamp, createRng, type Rng } from "./random";
-import { getMajorPitchers } from "./rosterManagement";
+import { getMajorPitchers, validateMajorRoster } from "./rosterManagement";
 
 interface BaseState {
   first: Player | null;
@@ -73,11 +73,11 @@ function getStarter(team: Team, seed: number): Player {
 }
 
 function getLineupPlayer(team: Team, index: number): Player {
-  const playerId = team.lineup[index % team.lineup.length];
-  const player = team.players.find((candidate) => candidate.id === playerId);
+  const lineupEntry = team.lineup[index % team.lineup.length];
+  const player = team.players.find((candidate) => candidate.id === lineupEntry.playerId);
 
   if (!player) {
-    throw new Error(`Missing lineup player ${playerId} for ${team.name}`);
+    throw new Error(`Missing lineup player ${lineupEntry.playerId} for ${team.name}`);
   }
 
   if (player.rosterStatus !== "major" || player.role !== "batter") {
@@ -826,18 +826,15 @@ function ensureInningSlots(line: TeamGameLine, innings: number): void {
 }
 
 export function simulateGame(awayTeam: Team, homeTeam: Team, seed: number): GameResult {
-  if (awayTeam.lineup.length < 9 || awayTeam.lineup.some((playerId) => {
-    const player = awayTeam.players.find((candidate) => candidate.id === playerId);
-    return !player || player.role !== "batter" || player.rosterStatus !== "major";
-  })) {
-    throw new Error(`${awayTeam.name} 一軍野手不足 9 人`);
+  const awayRosterError = validateMajorRoster(awayTeam);
+  const homeRosterError = validateMajorRoster(homeTeam);
+
+  if (awayRosterError) {
+    throw new Error(`${awayTeam.name} ${awayRosterError}`);
   }
 
-  if (homeTeam.lineup.length < 9 || homeTeam.lineup.some((playerId) => {
-    const player = homeTeam.players.find((candidate) => candidate.id === playerId);
-    return !player || player.role !== "batter" || player.rosterStatus !== "major";
-  })) {
-    throw new Error(`${homeTeam.name} 一軍野手不足 9 人`);
+  if (homeRosterError) {
+    throw new Error(`${homeTeam.name} ${homeRosterError}`);
   }
 
   const rng = createRng(seed);

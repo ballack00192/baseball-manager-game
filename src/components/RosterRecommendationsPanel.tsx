@@ -4,13 +4,15 @@ import { recommendationLabel } from "../game/rosterRecommendations";
 interface RosterRecommendationsPanelProps {
   gamesPlayed: number;
   recommendations: RosterRecommendation[];
-  onStartSwap: (recommendation: RosterRecommendation) => void;
+  onConfirmSwap: (recommendation: RosterRecommendation) => void;
+  onDismiss: (recommendationId: string) => void;
 }
 
 export function RosterRecommendationsPanel({
   gamesPlayed,
   recommendations,
-  onStartSwap,
+  onConfirmSwap,
+  onDismiss,
 }: RosterRecommendationsPanelProps) {
   const isBuildingSample = gamesPlayed < 5;
 
@@ -32,19 +34,29 @@ export function RosterRecommendationsPanel({
                   升上 {recommendation.promotedPlayerName}，下放 {recommendation.demotedPlayerName}
                 </h3>
                 <p>建議分數：{recommendation.score}</p>
+                <p className="recommendation-warning">按下確認後會立即執行此組一換一升降。</p>
               </div>
               <ul>
                 {recommendation.reasons.map((reason) => (
                   <li key={reason}>{reason}</li>
                 ))}
               </ul>
-              <button
-                className="ghost-button compact-button"
-                onClick={() => onStartSwap(recommendation)}
-                type="button"
-              >
-                開始交換
-              </button>
+              <div className="recommendation-actions">
+                <button
+                  className="primary-button compact-button"
+                  onClick={() => onConfirmSwap(recommendation)}
+                  type="button"
+                >
+                  確認交換
+                </button>
+                <button
+                  className="ghost-button compact-button"
+                  onClick={() => onDismiss(recommendation.id)}
+                  type="button"
+                >
+                  關閉
+                </button>
+              </div>
             </article>
           ))}
         </div>

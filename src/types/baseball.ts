@@ -17,7 +17,7 @@ export type DevelopmentAttribute =
   | "stamina"
   | "movement";
 
-export type Position =
+export type FieldingPosition =
   | "C"
   | "1B"
   | "2B"
@@ -25,10 +25,16 @@ export type Position =
   | "SS"
   | "LF"
   | "CF"
-  | "RF"
-  | "DH"
-  | "SP"
-  | "RP";
+  | "RF";
+
+export type PitcherPosition = "SP" | "RP";
+export type Position = FieldingPosition | PitcherPosition;
+export type LineupSlot = FieldingPosition | "DH";
+
+export interface LineupEntry {
+  slot: LineupSlot;
+  playerId: string;
+}
 
 export type PlateAppearanceResult =
   | "strikeout"
@@ -97,7 +103,7 @@ export interface Team {
   name: string;
   shortName: string;
   players: Player[];
-  lineup: string[];
+  lineup: LineupEntry[];
   pitchers: string[];
   record: TeamRecord;
 }

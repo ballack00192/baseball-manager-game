@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { League, RosterRecommendation, Team } from "../types/baseball";
 import { recordLabel } from "../game/statCalculator";
 import { isRosterLocked, swapRosterStatus } from "../game/rosterManagement";
@@ -27,10 +27,75 @@ export function TeamOverview({
 }: TeamOverviewProps) {
   const [selectedMinorPlayerId, setSelectedMinorPlayerId] = useState<string | null>(null);
   const [rosterMessage, setRosterMessage] = useState<string | null>(null);
+  const [dismissedRecommendationIds, setDismissedRecommendationIds] = useState<string[]>([]);
   const recommendations = useMemo(
-    () => buildRosterRecommendations(league, playerTeam),
-    [league, playerTeam],
+    () =>
+      buildRosterRecommendations(league, playerTeam, { limit: 3 }).filter(
+        (recommendation) => !dismissedRecommendationIds.includes(recommendation.id),
+      ),
+    [dismissedRecommendationIds, league, playerTeam],
   );
+
+  useEffect(
+    () => {
+      setDismissedRecommendationIds([]);
+    },
+    [league.gamesPlayed, league.id],
+  );
+
+  const commitRosterChange = (updatedTeam: Team) => {
+    onRosterChange(updatedTeam);
+    setDismissedRecommendationIds([]);
+  };
+
+  const handleDismissRecommendation = (recommendationId: string) => {
+    setDismissedRecommendationIds((currentIds) =>
+      currentIds.includes(recommendationId) ? currentIds : [...currentIds, recommendationId],
+    );
+  };
+
+  const isRecommendationStillValid = (recommendation: RosterRecommendation): boolean => {
+    const promotedPlayer = playerTeam.players.find(
+      (player) => player.id === recommendation.promotedPlayerId,
+    );
+    const demotedPlayer = playerTeam.players.find(
+      (player) => player.id === recommendation.demotedPlayerId,
+    );
+
+    return Boolean(
+      promotedPlayer &&
+        demotedPlayer &&
+        promotedPlayer.rosterStatus === "minor" &&
+        demotedPlayer.rosterStatus === "major" &&
+        !isRosterLocked(promotedPlayer, league.gamesPlayed) &&
+        !isRosterLocked(demotedPlayer, league.gamesPlayed),
+    );
+  };
+
+  const handleConfirmRecommendationSwap = (recommendation: RosterRecommendation) => {
+    if (!isRecommendationStillValid(recommendation)) {
+      setRosterMessage("此建議已失效，請重新檢查名單");
+      return;
+    }
+
+    const result = swapRosterStatus(
+      playerTeam,
+      recommendation.demotedPlayerId,
+      recommendation.promotedPlayerId,
+      league.gamesPlayed,
+    );
+
+    if (!result.team) {
+      setRosterMessage(result.error ?? "交換失敗");
+      return;
+    }
+
+    commitRosterChange(result.team);
+    setSelectedMinorPlayerId(null);
+    setRosterMessage(
+      `已完成建議交換：升上 ${recommendation.promotedPlayerName}，下放 ${recommendation.demotedPlayerName}`,
+    );
+  };
 
   const handlePromoteRequest = (playerId: string) => {
     const player = playerTeam.players.find((candidate) => candidate.id === playerId);
@@ -70,7 +135,7 @@ export function TeamOverview({
       return;
     }
 
-    onRosterChange(result.team);
+    commitRosterChange(result.team);
     setSelectedMinorPlayerId(null);
     setRosterMessage("名單交換完成");
   };
@@ -78,23 +143,6 @@ export function TeamOverview({
   const handleCancelSwap = () => {
     setSelectedMinorPlayerId(null);
     setRosterMessage(null);
-  };
-
-  const handleStartRecommendationSwap = (recommendation: RosterRecommendation) => {
-    const promotedPlayer = playerTeam.players.find(
-      (player) => player.id === recommendation.promotedPlayerId,
-    );
-
-    if (!promotedPlayer || isRosterLocked(promotedPlayer, league.gamesPlayed)) {
-      setSelectedMinorPlayerId(null);
-      setRosterMessage("建議球員目前不可交換");
-      return;
-    }
-
-    setSelectedMinorPlayerId(recommendation.promotedPlayerId);
-    setRosterMessage(
-      `建議交換：升上 ${recommendation.promotedPlayerName}，下放 ${recommendation.demotedPlayerName}`,
-    );
   };
 
   return (
@@ -132,7 +180,8 @@ export function TeamOverview({
         <div>
           <RosterRecommendationsPanel
             gamesPlayed={league.gamesPlayed}
-            onStartSwap={handleStartRecommendationSwap}
+            onConfirmSwap={handleConfirmRecommendationSwap}
+            onDismiss={handleDismissRecommendation}
             recommendations={recommendations}
           />
           <PlayerTable

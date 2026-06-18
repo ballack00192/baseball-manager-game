@@ -1,11 +1,11 @@
 import type { BatterGameStats, PitcherGameStats, Player, Team, TeamRecord } from "../types/baseball";
 
 export function createBatterStats(team: Team): BatterGameStats[] {
-  return team.lineup.map((playerId) => {
-    const player = team.players.find((candidate) => candidate.id === playerId);
+  return team.lineup.map((entry) => {
+    const player = team.players.find((candidate) => candidate.id === entry.playerId);
 
     if (!player) {
-      throw new Error(`Missing batter ${playerId} for team ${team.id}`);
+      throw new Error(`Missing batter ${entry.playerId} for team ${team.id}`);
     }
 
     return {

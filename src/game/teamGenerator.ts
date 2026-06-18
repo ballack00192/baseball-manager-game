@@ -2,17 +2,14 @@ import { fictionalTeams } from "../data/namePools";
 import type { League, Team } from "../types/baseball";
 import { createRng, createSeed } from "./random";
 import { generateTeamPlayers } from "./playerGenerator";
-import { validateMajorRoster } from "./rosterManagement";
+import { buildDefaultLineup, validateMajorRoster } from "./rosterManagement";
 
 export function createTeam(index: number, seed: number, usedNames: Set<string>): Team {
   const rng = createRng(seed + index * 997);
   const source = fictionalTeams[index];
   const id = `team-${index + 1}`;
   const players = generateTeamPlayers(rng, id, usedNames);
-  const lineup = players
-    .filter((player) => player.rosterStatus === "major" && player.role === "batter")
-    .slice(0, 9)
-    .map((player) => player.id);
+  const lineup = buildDefaultLineup(players);
   const pitchers = players
     .filter((player) => player.rosterStatus === "major" && player.role === "pitcher")
     .map((player) => player.id);

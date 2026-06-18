@@ -1,7 +1,19 @@
-import type { Player, Team } from "../types/baseball";
+import type { FieldingPosition, LineupEntry, LineupSlot, Player, Team } from "../types/baseball";
 
 export const MAJOR_ROSTER_SIZE = 28;
 export const MINOR_ROSTER_SIZE = 12;
+export const LINEUP_SLOTS: LineupSlot[] = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH"];
+
+const fallbackPositions: Record<FieldingPosition, FieldingPosition[]> = {
+  C: ["C"],
+  "1B": ["1B", "3B", "LF", "RF"],
+  "2B": ["2B", "SS"],
+  "3B": ["3B", "SS", "1B"],
+  SS: ["SS", "2B", "3B"],
+  LF: ["LF", "RF", "CF", "1B"],
+  CF: ["CF", "LF", "RF"],
+  RF: ["RF", "LF", "CF", "1B"],
+};
 
 export function getMajorPlayers(team: Team): Player[] {
   return team.players.filter((player) => player.rosterStatus === "major");
@@ -17,6 +29,10 @@ export function getMajorBatters(team: Team): Player[] {
 
 export function getMajorPitchers(team: Team): Player[] {
   return getMajorPlayers(team).filter((player) => player.role === "pitcher");
+}
+
+export function getLineupSlotForPlayer(team: Team, playerId: string): LineupSlot | null {
+  return team.lineup.find((entry) => entry.playerId === playerId)?.slot ?? null;
 }
 
 export function getRosterLockRemaining(player: Player, currentGamesPlayed: number): number {
@@ -49,16 +65,43 @@ export function validateMajorRoster(team: Team): string | null {
     return "一軍投手不足 1 人";
   }
 
-  if (team.lineup.some((playerId) => !majorBatters.some((player) => player.id === playerId))) {
+  if (majorBatters.some((player) => (player.position as string) === "DH")) {
+    return "球員守備位置不得為 DH";
+  }
+
+  if (team.lineup.length !== 9) {
+    return "先發打線必須剛好 9 人";
+  }
+
+  const slotSet = new Set(team.lineup.map((entry) => entry.slot));
+  const playerIdSet = new Set(team.lineup.map((entry) => entry.playerId));
+
+  if (LINEUP_SLOTS.some((slot) => !slotSet.has(slot))) {
+    return "先發打線缺少必要 slot";
+  }
+
+  if (slotSet.size !== 9 || playerIdSet.size !== 9) {
+    return "先發打線 slot 或球員不可重複";
+  }
+
+  if (team.lineup.some((entry) => !majorBatters.some((player) => player.id === entry.playerId))) {
     return "先發打線包含非一軍野手";
+  }
+
+  for (const entry of team.lineup) {
+    const player = majorBatters.find((candidate) => candidate.id === entry.playerId);
+
+    if (!player) {
+      return "先發打線包含不存在球員";
+    }
+
+    if (entry.slot !== "DH" && !isPositionCompatibleWithSlot(player.position as FieldingPosition, entry.slot)) {
+      return `${entry.slot} slot 守位不合法`;
+    }
   }
 
   if (team.pitchers.some((playerId) => !majorPitchers.some((player) => player.id === playerId))) {
     return "投手名單包含非一軍投手";
-  }
-
-  if (team.lineup.length < 9) {
-    return "先發打線不足 9 人";
   }
 
   if (team.pitchers.length < 1) {
@@ -123,20 +166,69 @@ export function swapRosterStatus(
   return { team: nextTeam, error: null };
 }
 
-export function rebuildLineupAndPitchers(team: Team): Team {
-  const majorBatters = getMajorBatters(team);
-  const retainedLineup = team.lineup
-    .map((playerId) => majorBatters.find((player) => player.id === playerId))
-    .filter((player): player is Player => Boolean(player));
-  const retainedIds = new Set(retainedLineup.map((player) => player.id));
-  const supplementalBatters = majorBatters.filter((player) => !retainedIds.has(player.id));
-  const lineup = [...retainedLineup, ...supplementalBatters]
-    .slice(0, 9)
-    .map((player) => player.id);
+export function isPositionCompatibleWithSlot(position: FieldingPosition, slot: LineupSlot): boolean {
+  if (slot === "DH") {
+    return true;
+  }
 
+  return fallbackPositions[slot].includes(position);
+}
+
+function pickForSlot(
+  slot: FieldingPosition,
+  majorBatters: Player[],
+  usedPlayerIds: Set<string>,
+): Player | null {
+  for (const position of fallbackPositions[slot]) {
+    const player = majorBatters.find(
+      (candidate) => !usedPlayerIds.has(candidate.id) && candidate.position === position,
+    );
+
+    if (player) {
+      return player;
+    }
+  }
+
+  return null;
+}
+
+export function buildDefaultLineup(players: Player[]): LineupEntry[] {
+  const majorBatters = players.filter(
+    (player) => player.rosterStatus === "major" && player.role === "batter",
+  );
+  const usedPlayerIds = new Set<string>();
+  const lineup: LineupEntry[] = [];
+
+  for (const slot of LINEUP_SLOTS) {
+    if (slot === "DH") {
+      const player = majorBatters.find((candidate) => !usedPlayerIds.has(candidate.id));
+
+      if (!player) {
+        throw new Error("無法建立 DH slot：一軍野手不足");
+      }
+
+      usedPlayerIds.add(player.id);
+      lineup.push({ slot, playerId: player.id });
+      continue;
+    }
+
+    const player = pickForSlot(slot, majorBatters, usedPlayerIds);
+
+    if (!player) {
+      throw new Error(`無法建立 ${slot} slot：缺少相容一軍野手`);
+    }
+
+    usedPlayerIds.add(player.id);
+    lineup.push({ slot, playerId: player.id });
+  }
+
+  return lineup;
+}
+
+export function rebuildLineupAndPitchers(team: Team): Team {
   return {
     ...team,
-    lineup,
+    lineup: buildDefaultLineup(team.players),
     pitchers: getMajorPitchers(team).map((player) => player.id),
   };
 }

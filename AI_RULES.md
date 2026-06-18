@@ -79,6 +79,11 @@
 20. 玩家球隊不可自動升降，升降建議只能引導既有手動交換流程。
 21. AI 球隊可自動升降，但不得動玩家球隊，且不得影響已經產生的當場 `GameResult`。
 22. 不得讓成長或 AI 升降破壞 no-spoiler / pendingLeague 保存流程。
+23. DH 不是球員守備位置，不得產生 `position === "DH"` 的 Player；DH 只能作為 lineup slot。
+24. 升降建議必須先通過二軍表現門檻，守位相容必須依 lineup slot 與 `player.position` 判斷。
+25. 不得讓 DH 概念破壞守位判斷，也不得為了本次修正改 no-spoiler 或 GameResult 揭露流程。
+26. 升降建議卡片的確認交換是玩家明確操作，不是自動升降；關閉建議只影響 UI，不得改 `rosterStatus`。
+27. 不得為了升降建議 UI 修正改 no-spoiler、`GameResult` 或 pendingLeague 流程。
 
 ## MVP 範圍
 
