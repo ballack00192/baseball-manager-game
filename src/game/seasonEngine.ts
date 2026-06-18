@@ -1,0 +1,81 @@
+import type { GameResult, League, PlayedGameBundle, Team } from "../types/baseball";
+import { createSeed } from "./random";
+import { simulateGame } from "./gameEngine";
+
+export function getPlayerTeam(league: League): Team {
+  const team = league.teams.find((candidate) => candidate.id === league.playerTeamId);
+
+  if (!team) {
+    throw new Error("Player team is missing from league state");
+  }
+
+  return team;
+}
+
+export function getNextOpponent(league: League): Team {
+  const opponents = league.teams.filter((team) => team.id !== league.playerTeamId);
+  return opponents[league.nextOpponentIndex % opponents.length];
+}
+
+function applyGameToRecords(teams: Team[], result: GameResult): Team[] {
+  return teams.map((team) => {
+    if (team.id !== result.awayTeamId && team.id !== result.homeTeamId) {
+      return team;
+    }
+
+    const record = { ...team.record };
+
+    if (result.isTie) {
+      record.ties += 1;
+    } else if (result.winnerTeamId === team.id) {
+      record.wins += 1;
+    } else {
+      record.losses += 1;
+    }
+
+    return {
+      ...team,
+      record,
+    };
+  });
+}
+
+function chooseHomeAway(playerTeam: Team, opponent: Team, gamesPlayed: number): [Team, Team] {
+  return gamesPlayed % 2 === 0 ? [playerTeam, opponent] : [opponent, playerTeam];
+}
+
+function simulateIdleTeams(league: League, seed: number, playerTeam: Team, opponent: Team): GameResult | null {
+  const idleTeams = league.teams.filter(
+    (team) => team.id !== playerTeam.id && team.id !== opponent.id,
+  );
+
+  if (idleTeams.length < 2) {
+    return null;
+  }
+
+  return simulateGame(idleTeams[0], idleTeams[1], seed + 31);
+}
+
+export function playNextGame(league: League, seed = createSeed()): PlayedGameBundle {
+  const playerTeam = getPlayerTeam(league);
+  const opponent = getNextOpponent(league);
+  const [homeTeam, awayTeam] = chooseHomeAway(playerTeam, opponent, league.gamesPlayed);
+  const playerGame = simulateGame(awayTeam, homeTeam, seed);
+  const aiGame = simulateIdleTeams(league, seed, playerTeam, opponent);
+  let updatedTeams = applyGameToRecords(league.teams, playerGame);
+
+  if (aiGame) {
+    updatedTeams = applyGameToRecords(updatedTeams, aiGame);
+  }
+
+  return {
+    playerGame,
+    aiGame,
+    league: {
+      ...league,
+      teams: updatedTeams,
+      gamesPlayed: league.gamesPlayed + 1,
+      nextOpponentIndex: league.nextOpponentIndex + 1,
+    },
+  };
+}
