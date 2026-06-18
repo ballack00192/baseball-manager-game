@@ -243,6 +243,12 @@ h3 {
   font-weight: 700;
 }
 
+.empty-message {
+  margin: 0;
+  padding: 1rem;
+  color: #60705f;
+}
+
 .playback-controls {
   display: flex;
   flex-wrap: wrap;

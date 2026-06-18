@@ -148,15 +148,24 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
     <main className="layout">
       <header className="topbar">
         <div>
-          <p className="eyebrow">比賽結果</p>
+          <p className="eyebrow">{isComplete ? "比賽結果" : "現場比賽"}</p>
           <h1>
-            {result.awayTeamName} {result.lines.away.runs}：{result.lines.home.runs}{" "}
-            {result.homeTeamName}
+            {isComplete
+              ? `${result.awayTeamName} ${result.lines.away.runs}：${result.lines.home.runs} ${result.homeTeamName}`
+              : `${result.awayTeamName} vs ${result.homeTeamName}`}
           </h1>
-          <p className="subtle">
-            {teamResultLabel(result)}，{result.inningsPlayed} 局完成
-            {playerWon ? "，你的球隊拿下勝利" : ""}
-          </p>
+          {isComplete ? (
+            <p className="subtle">
+              {teamResultLabel(result)}，{result.inningsPlayed} 局完成
+              {playerWon ? "，你的球隊拿下勝利" : ""}
+            </p>
+          ) : (
+            <p className="subtle">
+              {eventCursor === 0
+                ? "比賽尚未開始，請選擇播放模式與速度後按開始播放。"
+                : "比賽進行中，完整結果將於比賽結束後顯示。"}
+            </p>
+          )}
         </div>
       </header>
 
@@ -243,75 +252,93 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
             已播放 {visibleEvents.length} / {result.events.length} 個事件，最新事件在最上方
           </span>
         </div>
-        <ol className="play-log">
-          {displayedEvents.map((event) => (
-            <li key={event.id}>{event.description}</li>
-          ))}
-        </ol>
+        {displayedEvents.length > 0 ? (
+          <ol className="play-log">
+            {displayedEvents.map((event) => (
+              <li key={event.id}>{event.description}</li>
+            ))}
+          </ol>
+        ) : (
+          <p className="empty-message">比賽尚未開始，請選擇播放模式與速度後按開始播放。</p>
+        )}
       </section>
 
       <section className="section">
         <div className="section-heading">
           <h2>Box Score</h2>
-          <span>失誤目前固定為 0</span>
+          <span>{isComplete ? "失誤目前固定為 0" : "比賽結束後顯示"}</span>
         </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>球隊</th>
-                {Array.from({ length: result.inningsPlayed }, (_, index) => (
-                  <th key={index + 1}>{index + 1}</th>
-                ))}
-                <th>R</th>
-                <th>H</th>
-                <th>E</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[result.lines.away, result.lines.home].map((line) => (
-                <tr key={line.teamId}>
-                  <td>{line.teamName}</td>
+        {isComplete ? (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>球隊</th>
                   {Array.from({ length: result.inningsPlayed }, (_, index) => (
-                    <td key={index + 1}>{line.innings[index] ?? 0}</td>
+                    <th key={index + 1}>{index + 1}</th>
                   ))}
-                  <td>{line.runs}</td>
-                  <td>{line.hits}</td>
-                  <td>{line.errors}</td>
+                  <th>R</th>
+                  <th>H</th>
+                  <th>E</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {[result.lines.away, result.lines.home].map((line) => (
+                  <tr key={line.teamId}>
+                    <td>{line.teamName}</td>
+                    {Array.from({ length: result.inningsPlayed }, (_, index) => (
+                      <td key={index + 1}>{line.innings[index] ?? 0}</td>
+                    ))}
+                    <td>{line.runs}</td>
+                    <td>{line.hits}</td>
+                    <td>{line.errors}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="empty-message">比賽進行中，完整 Box Score 將於比賽結束後顯示。</p>
+        )}
       </section>
 
       <section className="section">
         <div className="section-heading">
           <h2>打者統計</h2>
-          <span>AB / H / HR / RBI / BB / SO / R</span>
+          <span>{isComplete ? "AB / H / HR / RBI / BB / SO / R" : "比賽結束後顯示"}</span>
         </div>
-        <div className="stat-columns">
-          <BattingTable title={result.awayTeamName} rows={awayBatting} />
-          <BattingTable title={result.homeTeamName} rows={homeBatting} />
-        </div>
+        {isComplete ? (
+          <div className="stat-columns">
+            <BattingTable title={result.awayTeamName} rows={awayBatting} />
+            <BattingTable title={result.homeTeamName} rows={homeBatting} />
+          </div>
+        ) : (
+          <p className="empty-message">球員統計將於比賽結束後顯示。</p>
+        )}
       </section>
 
       <section className="section">
         <div className="section-heading">
           <h2>投手統計</h2>
-          <span>IP / H / R / ER / BB / SO / HR</span>
+          <span>{isComplete ? "IP / H / R / ER / BB / SO / HR" : "比賽結束後顯示"}</span>
         </div>
-        <div className="stat-columns">
-          <PitchingTable title={result.awayTeamName} rows={awayPitching} />
-          <PitchingTable title={result.homeTeamName} rows={homePitching} />
-        </div>
+        {isComplete ? (
+          <div className="stat-columns">
+            <PitchingTable title={result.awayTeamName} rows={awayPitching} />
+            <PitchingTable title={result.homeTeamName} rows={homePitching} />
+          </div>
+        ) : (
+          <p className="empty-message">球員統計將於比賽結束後顯示。</p>
+        )}
       </section>
 
-      <section className="page-actions">
-        <button className="primary-button" onClick={onBack} type="button">
-          返回球隊總覽
-        </button>
-      </section>
+      {isComplete ? (
+        <section className="page-actions">
+          <button className="primary-button" onClick={onBack} type="button">
+            返回球隊總覽
+          </button>
+        </section>
+      ) : null}
     </main>
   );
 }

@@ -41,10 +41,12 @@
 2. `GameResult` 應支援逐半局與逐球播放所需的 halfInnings、events、finalScore、boxScore、playerStats。
 3. 逐半局播放一次推進一個半局，逐球播放一次推進一個 PitchEvent 與該球直接造成的結果事件。
 4. 賽前尚未播放時切換播放模式應立即生效；播放中切換播放模式才等待下一個安全切換點，不得造成事件重複、得分重複、統計錯亂、比分錯亂、球數錯亂或壘包狀態錯亂。
-5. 速度切換只影響下一個播放事件的 interval，不得改變比賽結果。
-6. 重新播放本場比賽只能重設播放進度，不得重新產生不同結果。
-7. localStorage 保存的聯盟狀態仍只應在比賽結果確認更新時寫入一次，避免播放中污染戰績。
-8. 修改 game engine、playback controller 或 stat calculator 後，必須執行 `npm run build` 並確認成功。
+5. Game Playback 必須採 no-spoiler 呈現：播放完成前不得顯示 finalScore、winner、完整 boxScore、完整 playerStats 或未播放事件。
+6. 播放中只能顯示 `eventCursor` 已揭露的資訊；若新增 Live Box Score，必須由 visibleEvents 計算，不得直接使用最終 boxScore。
+7. 速度切換只影響下一個播放事件的 interval，不得改變比賽結果。
+8. 重新播放本場比賽只能重設播放進度，不得重新產生不同結果。
+9. localStorage 保存的聯盟狀態仍只應在比賽播放完成後寫入一次，避免播放中污染戰績。
+10. 修改 game engine、playback controller 或 stat calculator 後，必須執行 `npm run build` 並確認成功。
 
 ## UI 規則
 
