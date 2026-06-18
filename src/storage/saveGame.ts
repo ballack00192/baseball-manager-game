@@ -54,5 +54,7 @@ function migrateLeague(league: League): League {
       batting: league.minorLeagueSeasonStats?.batting ?? {},
       pitching: league.minorLeagueSeasonStats?.pitching ?? {},
     },
+    developmentLog: league.developmentLog ?? [],
+    rosterTransactionLog: league.rosterTransactionLog ?? [],
   };
 }

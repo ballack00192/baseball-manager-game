@@ -1,6 +1,8 @@
 import type { GameResult, League, PlayedGameBundle, Team } from "../types/baseball";
 import { createSeed } from "./random";
 import { simulateGame } from "./gameEngine";
+import { applyAiRosterMoves } from "./aiRosterManagement";
+import { applyMinorLeagueDevelopment } from "./minorLeagueDevelopment";
 import { simulateMinorLeagueDay } from "./minorLeagueSimulator";
 import { applyGameRecordToSeasonStats, buildPlayedGameRecord } from "./playerStatsPersistence";
 
@@ -87,6 +89,8 @@ export function playNextGame(league: League, seed = createSeed()): PlayedGameBun
   }
 
   updatedLeague = simulateMinorLeagueDay(updatedLeague, seed);
+  updatedLeague = applyMinorLeagueDevelopment(updatedLeague, seed);
+  updatedLeague = applyAiRosterMoves(updatedLeague, league.playerTeamId, seed);
 
   return {
     playerGame,

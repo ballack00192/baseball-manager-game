@@ -6,6 +6,16 @@ export type PlaybackMode = "halfInning" | "pitch";
 export type PlaybackSpeed = "slow" | "normal" | "fast" | "instant";
 export type PitchingDecision = "W" | "L" | "ND" | "SV" | "HLD";
 export type RosterStatus = "major" | "minor";
+export type DevelopmentAttribute =
+  | "contact"
+  | "power"
+  | "eye"
+  | "speed"
+  | "defense"
+  | "stuff"
+  | "control"
+  | "stamina"
+  | "movement";
 
 export type Position =
   | "C"
@@ -59,6 +69,19 @@ export interface Player {
   potential: number;
   rosterStatus: RosterStatus;
   rosterLockedUntilGame?: number;
+  developmentProgress?: PlayerDevelopmentProgress;
+}
+
+export interface PlayerDevelopmentProgress {
+  contact?: number;
+  power?: number;
+  eye?: number;
+  speed?: number;
+  defense?: number;
+  stuff?: number;
+  control?: number;
+  stamina?: number;
+  movement?: number;
 }
 
 export interface TeamRecord {
@@ -96,6 +119,47 @@ export interface League {
     batting: Record<string, MinorLeagueSeasonBattingStats>;
     pitching: Record<string, MinorLeagueSeasonPitchingStats>;
   };
+  developmentLog: DevelopmentLogEntry[];
+  rosterTransactionLog: RosterTransactionLogEntry[];
+}
+
+export interface DevelopmentLogEntry {
+  id: string;
+  gameNumber: number;
+  teamId: string;
+  teamName: string;
+  playerId: string;
+  playerName: string;
+  rosterStatus: RosterStatus;
+  attribute: DevelopmentAttribute;
+  oldValue: number;
+  newValue: number;
+  reason: string;
+}
+
+export interface RosterTransactionLogEntry {
+  id: string;
+  gameNumber: number;
+  teamId: string;
+  teamName: string;
+  promotedPlayerId: string;
+  promotedPlayerName: string;
+  demotedPlayerId: string;
+  demotedPlayerName: string;
+  role: PlayerRole;
+  reason: string;
+  isAuto: boolean;
+}
+
+export interface RosterRecommendation {
+  id: string;
+  type: PlayerRole;
+  promotedPlayerId: string;
+  promotedPlayerName: string;
+  demotedPlayerId: string;
+  demotedPlayerName: string;
+  score: number;
+  reasons: string[];
 }
 
 export interface BatterGameStats {

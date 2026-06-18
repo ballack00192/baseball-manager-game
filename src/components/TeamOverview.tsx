@@ -1,9 +1,12 @@
-import { useState } from "react";
-import type { League, Team } from "../types/baseball";
+import { useMemo, useState } from "react";
+import type { League, RosterRecommendation, Team } from "../types/baseball";
 import { recordLabel } from "../game/statCalculator";
 import { isRosterLocked, swapRosterStatus } from "../game/rosterManagement";
+import { buildRosterRecommendations } from "../game/rosterRecommendations";
 import { PlayerTable } from "./PlayerTable";
 import { LeagueStandings } from "./LeagueStandings";
+import { RecentLeagueActivity } from "./RecentLeagueActivity";
+import { RosterRecommendationsPanel } from "./RosterRecommendationsPanel";
 
 interface TeamOverviewProps {
   league: League;
@@ -24,6 +27,10 @@ export function TeamOverview({
 }: TeamOverviewProps) {
   const [selectedMinorPlayerId, setSelectedMinorPlayerId] = useState<string | null>(null);
   const [rosterMessage, setRosterMessage] = useState<string | null>(null);
+  const recommendations = useMemo(
+    () => buildRosterRecommendations(league, playerTeam),
+    [league, playerTeam],
+  );
 
   const handlePromoteRequest = (playerId: string) => {
     const player = playerTeam.players.find((candidate) => candidate.id === playerId);
@@ -73,6 +80,23 @@ export function TeamOverview({
     setRosterMessage(null);
   };
 
+  const handleStartRecommendationSwap = (recommendation: RosterRecommendation) => {
+    const promotedPlayer = playerTeam.players.find(
+      (player) => player.id === recommendation.promotedPlayerId,
+    );
+
+    if (!promotedPlayer || isRosterLocked(promotedPlayer, league.gamesPlayed)) {
+      setSelectedMinorPlayerId(null);
+      setRosterMessage("建議球員目前不可交換");
+      return;
+    }
+
+    setSelectedMinorPlayerId(recommendation.promotedPlayerId);
+    setRosterMessage(
+      `建議交換：升上 ${recommendation.promotedPlayerName}，下放 ${recommendation.demotedPlayerName}`,
+    );
+  };
+
   return (
     <main className="layout">
       <header className="topbar">
@@ -106,6 +130,11 @@ export function TeamOverview({
 
       <div className="grid">
         <div>
+          <RosterRecommendationsPanel
+            gamesPlayed={league.gamesPlayed}
+            onStartSwap={handleStartRecommendationSwap}
+            recommendations={recommendations}
+          />
           <PlayerTable
             battingStats={league.playerSeasonStats.batting}
             currentGamesPlayed={league.gamesPlayed}
@@ -120,7 +149,14 @@ export function TeamOverview({
             selectedMinorPlayerId={selectedMinorPlayerId}
           />
         </div>
-        <LeagueStandings teams={league.teams} playerTeamId={playerTeam.id} />
+        <div>
+          <LeagueStandings teams={league.teams} playerTeamId={playerTeam.id} />
+          <RecentLeagueActivity
+            developmentLog={league.developmentLog}
+            playerTeamId={playerTeam.id}
+            rosterTransactionLog={league.rosterTransactionLog}
+          />
+        </div>
       </div>
     </main>
   );

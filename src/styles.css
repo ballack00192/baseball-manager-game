@@ -440,6 +440,68 @@ h3 {
   font-size: 0.84rem;
 }
 
+.empty-note {
+  margin: 0;
+  padding: 1rem;
+  color: #60705f;
+}
+
+.recommendation-list,
+.activity-list {
+  display: grid;
+  gap: 12px;
+  padding: 1rem;
+}
+
+.recommendation-card {
+  display: grid;
+  gap: 10px;
+  padding: 0.85rem;
+  border: 1px solid #d7dfd2;
+  border-radius: 8px;
+  background: #f8faf5;
+}
+
+.recommendation-card h3 {
+  margin: 0.35rem 0 0.15rem;
+}
+
+.recommendation-card p,
+.recommendation-card ul {
+  margin: 0;
+}
+
+.recommendation-card ul,
+.activity-list ul {
+  padding-left: 1.1rem;
+  color: #405240;
+  font-size: 0.88rem;
+}
+
+.recommendation-type {
+  display: inline-flex;
+  border-radius: 999px;
+  background: #e3edda;
+  color: #215c37;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 0.2rem 0.55rem;
+}
+
+.activity-list h3 {
+  margin: 0.2rem 0 0;
+}
+
+.activity-list li {
+  margin-bottom: 0.45rem;
+}
+
+.activity-list li span {
+  display: block;
+  color: #60705f;
+  font-size: 0.82rem;
+}
+
 .roster-lock-badge {
   display: inline-block;
   border: 1px solid #d7dfd2;

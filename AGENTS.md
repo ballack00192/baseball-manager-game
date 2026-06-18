@@ -67,6 +67,8 @@
 - 逐場與賽季球員統計必須從 `GameResult` 與 events 推導，避免 UI 播放過程污染已保存統計。
 - 二軍簡化成績必須在 pendingLeague / playback complete 流程中保存，不得繞過播放完成提交。
 - 二軍簡化成績必須使用穩定 seed，不得使用不可重現的 `Math.random()`。
+- 二軍成長只能作用於 `rosterStatus === "minor"` 的球員，且不得繞過 pendingLeague / playback complete 保存流程。
+- `developmentLog` 與 `rosterTransactionLog` 必須限制保留筆數，避免 localStorage 無限膨脹。
 - 新增統計欄位時必須同步考慮舊 localStorage 存檔 migration。
 - 盜壘與盜壘失敗欄位目前可保留為 0，除非另行實作盜壘事件。
 
@@ -80,6 +82,8 @@
 - 冷卻中的球員不得參與一二軍交換。
 - 冷卻不需要在比賽後主動清理，UI/helper 以剩餘場數自然判定。
 - 交換後必須重建合法 `lineup` 與 `pitchers`，且 lineup 只能包含一軍野手、pitchers 只能包含一軍投手。
+- 玩家球隊升降建議不得自動修改 `rosterStatus`，只能引導既有一換一交換流程。
+- AI 自動升降不得動玩家球隊，且必須使用既有 roster 驗證與冷卻規則。
 - 本階段不用做舊存檔 roster migration，除非之後另行要求。
 
 ## 文件同步
