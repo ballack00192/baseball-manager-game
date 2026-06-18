@@ -153,6 +153,9 @@ h3 {
 }
 
 .score-panel > div,
+.game-status-panel,
+.base-diamond-card,
+.count-board-card,
 .section {
   border: 1px solid #d7dfd2;
   border-radius: 8px;
@@ -175,6 +178,128 @@ h3 {
   display: block;
   color: #172019;
   font-size: 1.25rem;
+}
+
+.game-status-panel {
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+
+.status-summary {
+  display: grid;
+  grid-template-columns: minmax(160px, 0.55fr) minmax(0, 1.45fr);
+  gap: 12px;
+  padding: 1rem;
+  border-bottom: 1px solid #d7dfd2;
+  background: rgba(231, 237, 223, 0.5);
+}
+
+.status-summary span,
+.base-diamond-card h3,
+.count-board-card h3 {
+  display: block;
+  margin: 0 0 0.35rem;
+  color: #60705f;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.status-summary strong {
+  display: block;
+  color: #172019;
+  font-size: 1.35rem;
+}
+
+.status-visuals {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr);
+  gap: 16px;
+  padding: 1rem;
+}
+
+.base-diamond-card,
+.count-board-card {
+  min-height: 196px;
+  padding: 1rem;
+  background: #ffffff;
+}
+
+.base-diamond {
+  display: block;
+  width: min(100%, 280px);
+  height: auto;
+  margin: 0 auto;
+}
+
+.field-diamond {
+  fill: #2f6b43;
+  stroke: #20492f;
+  stroke-width: 3;
+}
+
+.base-marker {
+  fill: #f6f7f3;
+  stroke: #cad4c4;
+  stroke-width: 2;
+}
+
+.base-marker.occupied {
+  fill: #c9433b;
+  stroke: #9e2d27;
+}
+
+.home-plate {
+  fill: #f6f7f3;
+  stroke: #cad4c4;
+  stroke-width: 2;
+}
+
+.count-board-card {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+}
+
+.count-row {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.count-label {
+  color: #24412b;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.count-dots {
+  display: flex;
+  gap: 10px;
+}
+
+.count-dot {
+  width: 18px;
+  height: 18px;
+  border: 1px solid #b8c0b5;
+  border-radius: 999px;
+  background: #d9ded5;
+  box-shadow: inset 0 1px 2px rgba(23, 32, 25, 0.16);
+}
+
+.count-dot.active.ball {
+  border-color: #2d7044;
+  background: #39a65a;
+}
+
+.count-dot.active.strike {
+  border-color: #a77d12;
+  background: #f2c94c;
+}
+
+.count-dot.active.out {
+  border-color: #9e2d27;
+  background: #c9433b;
 }
 
 .grid {
@@ -283,7 +408,9 @@ h3 {
 
   .score-panel,
   .grid,
-  .stat-columns {
+  .stat-columns,
+  .status-summary,
+  .status-visuals {
     grid-template-columns: 1fr;
   }
 

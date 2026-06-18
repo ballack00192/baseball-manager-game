@@ -10,6 +10,8 @@ import type {
   PlaybackMode,
   PlaybackSpeed,
 } from "../types/baseball";
+import { BaseDiamond } from "./BaseDiamond";
+import { CountBoard } from "./CountBoard";
 import { formatInningsPitched } from "../game/statCalculator";
 
 interface GameResultProps {
@@ -98,7 +100,8 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
   const currentInning = latestEvent
     ? `${latestEvent.inningNumber}局${latestEvent.topOrBottom === "top" ? "上" : "下"}`
     : "賽前";
-  const currentCount = latestPitch ? `${latestPitch.ballsAfter}壞${latestPitch.strikesAfter}好` : "-";
+  const currentBalls = latestPitch?.ballsAfter ?? 0;
+  const currentStrikes = latestPitch?.strikesAfter ?? 0;
   const liveBoxScore = useMemo(
     () =>
       buildLiveBoxScore(
@@ -308,26 +311,22 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
         </div>
       </section>
 
-      <section className="score-panel">
-        <div>
-          <span>目前局數</span>
-          <strong>{currentInning}</strong>
+      <section className="game-status-panel">
+        <div className="status-summary">
+          <div>
+            <span>目前局數</span>
+            <strong>{currentInning}</strong>
+          </div>
+          <div>
+            <span>目前比分</span>
+            <strong>
+              {result.awayTeamName} {currentScore.away}：{currentScore.home} {result.homeTeamName}
+            </strong>
+          </div>
         </div>
-        <div>
-          <span>目前比分</span>
-          <strong>
-            {result.awayTeamName} {currentScore.away}：{currentScore.home} {result.homeTeamName}
-          </strong>
-        </div>
-        <div>
-          <span>出局數 / 壘包</span>
-          <strong>
-            {currentOuts} 出局，{basesLabel(currentBases)}
-          </strong>
-        </div>
-        <div>
-          <span>目前球數</span>
-          <strong>{activePlaybackMode === "pitch" ? currentCount : "逐半局模式"}</strong>
+        <div className="status-visuals">
+          <BaseDiamond bases={currentBases} />
+          <CountBoard balls={currentBalls} outs={currentOuts} strikes={currentStrikes} />
         </div>
       </section>
 
@@ -489,16 +488,6 @@ function isSafePlaybackModeSwitchPoint(events: GameEvent[], eventCursor: number)
   }
 
   return false;
-}
-
-function basesLabel(bases: BaseSnapshot): string {
-  const occupied = [
-    bases.first ? "一壘" : null,
-    bases.second ? "二壘" : null,
-    bases.third ? "三壘" : null,
-  ].filter(Boolean);
-
-  return occupied.length > 0 ? occupied.join("、") : "壘上無人";
 }
 
 function finalBoxScore(
