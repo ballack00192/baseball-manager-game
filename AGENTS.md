@@ -63,7 +63,10 @@
 ## 資料保存要求
 
 - `gameRecords` 與 `playerSeasonStats` 的更新必須只在比賽播放完成後提交一次。
+- `playerSeasonStats` 只代表一軍成績；`minorLeagueSeasonStats` 只代表二軍簡化成績，兩者不得混用。
 - 逐場與賽季球員統計必須從 `GameResult` 與 events 推導，避免 UI 播放過程污染已保存統計。
+- 二軍簡化成績必須在 pendingLeague / playback complete 流程中保存，不得繞過播放完成提交。
+- 二軍簡化成績必須使用穩定 seed，不得使用不可重現的 `Math.random()`。
 - 新增統計欄位時必須同步考慮舊 localStorage 存檔 migration。
 - 盜壘與盜壘失敗欄位目前可保留為 0，除非另行實作盜壘事件。
 

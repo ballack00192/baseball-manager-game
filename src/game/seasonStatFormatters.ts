@@ -1,4 +1,12 @@
-import type { PlayerSeasonBattingStats, PlayerSeasonPitchingStats } from "../types/baseball";
+import type {
+  MinorLeagueSeasonBattingStats,
+  MinorLeagueSeasonPitchingStats,
+  PlayerSeasonBattingStats,
+  PlayerSeasonPitchingStats,
+} from "../types/baseball";
+
+export type BattingRateStats = PlayerSeasonBattingStats | MinorLeagueSeasonBattingStats;
+export type PitchingRateStats = PlayerSeasonPitchingStats | MinorLeagueSeasonPitchingStats;
 
 export function safeDivide(numerator: number, denominator: number): number {
   return denominator === 0 ? 0 : numerator / denominator;
@@ -29,7 +37,7 @@ export function formatPitchingRecord(W: number, L: number): string {
   return `${W}-${L}`;
 }
 
-export function calculateBatterRates(stats: PlayerSeasonBattingStats | undefined): {
+export function calculateBatterRates(stats: BattingRateStats | undefined): {
   AVG: number;
   OBP: number;
   SLG: number;
@@ -57,7 +65,7 @@ export function calculateBatterRates(stats: PlayerSeasonBattingStats | undefined
   };
 }
 
-export function calculatePitcherRates(stats: PlayerSeasonPitchingStats | undefined): {
+export function calculatePitcherRates(stats: PitchingRateStats | undefined): {
   ERA: number;
   WHIP: number;
   strikeRate: number | null;

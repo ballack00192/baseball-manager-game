@@ -434,6 +434,12 @@ h3 {
   color: #24412b;
 }
 
+.minor-stats-note {
+  margin: -0.2rem 1rem 0.55rem;
+  color: #60705f;
+  font-size: 0.84rem;
+}
+
 .roster-lock-badge {
   display: inline-block;
   border: 1px solid #d7dfd2;

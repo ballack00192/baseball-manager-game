@@ -92,6 +92,10 @@ export interface League {
     batting: Record<string, PlayerSeasonBattingStats>;
     pitching: Record<string, PlayerSeasonPitchingStats>;
   };
+  minorLeagueSeasonStats: {
+    batting: Record<string, MinorLeagueSeasonBattingStats>;
+    pitching: Record<string, MinorLeagueSeasonPitchingStats>;
+  };
 }
 
 export interface BatterGameStats {
@@ -223,6 +227,44 @@ export interface PlayerSeasonPitchingStats {
   W: number;
   L: number;
   ND: number;
+  outsPitched: number;
+  pitches: number;
+  strikes: number;
+  balls: number;
+  H: number;
+  R: number;
+  ER: number;
+  BB: number;
+  SO: number;
+  HR: number;
+}
+
+export interface MinorLeagueSeasonBattingStats {
+  playerId: string;
+  playerName: string;
+  teamId: string;
+  G: number;
+  PA: number;
+  AB: number;
+  H: number;
+  single: number;
+  double: number;
+  triple: number;
+  HR: number;
+  RBI: number;
+  R: number;
+  BB: number;
+  SO: number;
+  SB: number;
+  CS: number;
+}
+
+export interface MinorLeagueSeasonPitchingStats {
+  playerId: string;
+  playerName: string;
+  teamId: string;
+  G: number;
+  GS: number;
   outsPitched: number;
   pitches: number;
   strikes: number;

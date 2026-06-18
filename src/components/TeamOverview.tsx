@@ -109,6 +109,8 @@ export function TeamOverview({
           <PlayerTable
             battingStats={league.playerSeasonStats.batting}
             currentGamesPlayed={league.gamesPlayed}
+            minorBattingStats={league.minorLeagueSeasonStats.batting}
+            minorPitchingStats={league.minorLeagueSeasonStats.pitching}
             onCancelRosterSwap={handleCancelSwap}
             onPromoteRequest={handlePromoteRequest}
             onSwapWithMajor={handleSwap}

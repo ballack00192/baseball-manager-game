@@ -1,6 +1,7 @@
 import type { GameResult, League, PlayedGameBundle, Team } from "../types/baseball";
 import { createSeed } from "./random";
 import { simulateGame } from "./gameEngine";
+import { simulateMinorLeagueDay } from "./minorLeagueSimulator";
 import { applyGameRecordToSeasonStats, buildPlayedGameRecord } from "./playerStatsPersistence";
 
 export function getPlayerTeam(league: League): Team {
@@ -84,6 +85,8 @@ export function playNextGame(league: League, seed = createSeed()): PlayedGameBun
   if (aiGameRecord) {
     updatedLeague = applyGameRecordToSeasonStats(updatedLeague, aiGameRecord);
   }
+
+  updatedLeague = simulateMinorLeagueDay(updatedLeague, seed);
 
   return {
     playerGame,

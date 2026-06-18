@@ -1,8 +1,16 @@
 import type { ReactNode } from "react";
-import type { Player, PlayerSeasonBattingStats, PlayerSeasonPitchingStats } from "../types/baseball";
+import type {
+  MinorLeagueSeasonBattingStats,
+  MinorLeagueSeasonPitchingStats,
+  Player,
+  PlayerSeasonBattingStats,
+  PlayerSeasonPitchingStats,
+} from "../types/baseball";
 import { getRosterLockRemaining } from "../game/rosterManagement";
 import { formatInningsPitched } from "../game/statCalculator";
 import {
+  type BattingRateStats,
+  type PitchingRateStats,
   calculateBatterRates,
   calculatePitcherRates,
   formatAverage,
@@ -16,6 +24,8 @@ interface PlayerTableProps {
   players: Player[];
   battingStats: Record<string, PlayerSeasonBattingStats>;
   pitchingStats: Record<string, PlayerSeasonPitchingStats>;
+  minorBattingStats: Record<string, MinorLeagueSeasonBattingStats>;
+  minorPitchingStats: Record<string, MinorLeagueSeasonPitchingStats>;
   selectedMinorPlayerId: string | null;
   rosterMessage: string | null;
   currentGamesPlayed: number;
@@ -28,6 +38,8 @@ export function PlayerTable({
   players,
   battingStats,
   pitchingStats,
+  minorBattingStats,
+  minorPitchingStats,
   selectedMinorPlayerId,
   rosterMessage,
   currentGamesPlayed,
@@ -95,9 +107,10 @@ export function PlayerTable({
       />
 
       <h3>二軍野手</h3>
+      <p className="minor-stats-note">二軍成績為簡化累積數據。</p>
       <BatterTable
         players={minorBatters}
-        battingStats={battingStats}
+        battingStats={minorBattingStats}
         renderAction={(player) => (
           <RosterAction
             currentGamesPlayed={currentGamesPlayed}
@@ -111,7 +124,7 @@ export function PlayerTable({
 
       <h3>二軍投手</h3>
       <PitcherTable
-        pitchingStats={pitchingStats}
+        pitchingStats={minorPitchingStats}
         players={minorPitchers}
         renderAction={(player) => (
           <RosterAction
@@ -122,6 +135,7 @@ export function PlayerTable({
             player={player}
           />
         )}
+        showPitchingRecord={false}
       />
     </section>
   );
@@ -159,7 +173,7 @@ function BatterTable({
   renderAction,
 }: {
   players: Player[];
-  battingStats: Record<string, PlayerSeasonBattingStats>;
+  battingStats: Record<string, BattingRateStats>;
   renderAction: (player: Player) => ReactNode;
 }) {
   return (
@@ -219,10 +233,12 @@ function PitcherTable({
   players,
   pitchingStats,
   renderAction,
+  showPitchingRecord = true,
 }: {
   players: Player[];
-  pitchingStats: Record<string, PlayerSeasonPitchingStats>;
+  pitchingStats: Record<string, PitchingRateStats>;
   renderAction: (player: Player) => ReactNode;
+  showPitchingRecord?: boolean;
 }) {
   return (
       <div className="table-wrap">
@@ -264,7 +280,9 @@ function PitcherTable({
                   <td className="numeric-cell">{stats?.G ?? 0}</td>
                   <td className="numeric-cell">{stats?.GS ?? 0}</td>
                   <td className="numeric-cell">
-                    {formatPitchingRecord(stats?.W ?? 0, stats?.L ?? 0)}
+                    {showPitchingRecord && stats && "W" in stats
+                      ? formatPitchingRecord(stats.W, stats.L)
+                      : "—"}
                   </td>
                   <td className="numeric-cell stat-rate">{formatDecimal(rates.ERA)}</td>
                   <td className="numeric-cell stat-rate">{formatDecimal(rates.WHIP)}</td>
