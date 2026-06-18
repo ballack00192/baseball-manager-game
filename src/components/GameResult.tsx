@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
+  BatterGameStats,
   BaseSnapshot,
   GameEvent,
   GameResult as GameResultType,
+  LineupPlayerIdentity,
   PitchEvent,
+  PitcherGameStats,
   PlaybackMode,
   PlaybackSpeed,
 } from "../types/baseball";
@@ -14,6 +17,23 @@ interface GameResultProps {
   playerTeamId: string;
   onBack: () => void;
   onPlaybackComplete: () => void;
+}
+
+interface DisplayGameLine {
+  teamId: string;
+  teamName: string;
+  runs: number;
+  hits: number;
+  errors: number;
+  innings: Array<number | null>;
+}
+
+interface LiveBoxScore {
+  inningsToShow: number;
+  lines: {
+    away: DisplayGameLine;
+    home: DisplayGameLine;
+  };
 }
 
 function teamResultLabel(result: GameResultType): string {
@@ -44,12 +64,18 @@ const playbackSpeedLabels: Record<PlaybackSpeed, string> = {
   fast: "快速",
   instant: "極速",
 };
+const hitResults = new Set(["single", "double", "triple", "homerun"]);
+const atBatResults = new Set([
+  "single",
+  "double",
+  "triple",
+  "homerun",
+  "strikeout",
+  "groundout",
+  "flyout",
+]);
 
 export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }: GameResultProps) {
-  const awayBatting = result.battingStats[result.awayTeamId] ?? [];
-  const homeBatting = result.battingStats[result.homeTeamId] ?? [];
-  const awayPitching = result.pitchingStats[result.awayTeamId] ?? [];
-  const homePitching = result.pitchingStats[result.homeTeamId] ?? [];
   const playerWon = !result.isTie && result.winnerTeamId === playerTeamId;
   const [eventCursor, setEventCursor] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -73,6 +99,66 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
     ? `${latestEvent.inningNumber}局${latestEvent.topOrBottom === "top" ? "上" : "下"}`
     : "賽前";
   const currentCount = latestPitch ? `${latestPitch.ballsAfter}壞${latestPitch.strikesAfter}好` : "-";
+  const liveBoxScore = useMemo(
+    () =>
+      buildLiveBoxScore(
+        visibleEvents,
+        result.awayTeamId,
+        result.homeTeamId,
+        result.awayTeamName,
+        result.homeTeamName,
+      ),
+    [result.awayTeamId, result.awayTeamName, result.homeTeamId, result.homeTeamName, visibleEvents],
+  );
+  const liveBattingStats = useMemo(
+    () =>
+      buildLiveBattingStats({
+        events: visibleEvents,
+        awayTeamId: result.awayTeamId,
+        homeTeamId: result.homeTeamId,
+        awayStartingBatters: result.lineups.away.batters,
+        homeStartingBatters: result.lineups.home.batters,
+      }),
+    [
+      result.awayTeamId,
+      result.homeTeamId,
+      result.lineups.away.batters,
+      result.lineups.home.batters,
+      visibleEvents,
+    ],
+  );
+  const livePitchingStats = useMemo(
+    () =>
+      buildLivePitchingStats({
+        events: visibleEvents,
+        awayTeamId: result.awayTeamId,
+        homeTeamId: result.homeTeamId,
+        awayStartingPitcher: result.lineups.away.startingPitcher,
+        homeStartingPitcher: result.lineups.home.startingPitcher,
+      }),
+    [
+      result.awayTeamId,
+      result.homeTeamId,
+      result.lineups.away.startingPitcher,
+      result.lineups.home.startingPitcher,
+      visibleEvents,
+    ],
+  );
+  const boxScore = isComplete
+    ? finalBoxScore(result.lines.away, result.lines.home, result.inningsPlayed)
+    : liveBoxScore;
+  const awayBatting = isComplete
+    ? (result.battingStats[result.awayTeamId] ?? [])
+    : (liveBattingStats[result.awayTeamId] ?? []);
+  const homeBatting = isComplete
+    ? (result.battingStats[result.homeTeamId] ?? [])
+    : (liveBattingStats[result.homeTeamId] ?? []);
+  const awayPitching = isComplete
+    ? (result.pitchingStats[result.awayTeamId] ?? [])
+    : (livePitchingStats[result.awayTeamId] ?? []);
+  const homePitching = isComplete
+    ? (result.pitchingStats[result.homeTeamId] ?? [])
+    : (livePitchingStats[result.homeTeamId] ?? []);
 
   const advanceOneUnit = (mode: PlaybackMode) => {
     setEventCursor((current) => nextCursor(result.events, current, mode));
@@ -266,70 +352,58 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
       <section className="section">
         <div className="section-heading">
           <h2>Box Score</h2>
-          <span>{isComplete ? "失誤目前固定為 0" : "比賽結束後顯示"}</span>
+          <span>{isComplete ? "最終 Box Score，失誤目前固定為 0" : "Live Box Score"}</span>
         </div>
-        {isComplete ? (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>球隊</th>
-                  {Array.from({ length: result.inningsPlayed }, (_, index) => (
-                    <th key={index + 1}>{index + 1}</th>
-                  ))}
-                  <th>R</th>
-                  <th>H</th>
-                  <th>E</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[result.lines.away, result.lines.home].map((line) => (
-                  <tr key={line.teamId}>
-                    <td>{line.teamName}</td>
-                    {Array.from({ length: result.inningsPlayed }, (_, index) => (
-                      <td key={index + 1}>{line.innings[index] ?? 0}</td>
-                    ))}
-                    <td>{line.runs}</td>
-                    <td>{line.hits}</td>
-                    <td>{line.errors}</td>
-                  </tr>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>球隊</th>
+                {Array.from({ length: boxScore.inningsToShow }, (_, index) => (
+                  <th key={index + 1}>{index + 1}</th>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="empty-message">比賽進行中，完整 Box Score 將於比賽結束後顯示。</p>
-        )}
+                <th>R</th>
+                <th>H</th>
+                <th>E</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[boxScore.lines.away, boxScore.lines.home].map((line) => (
+                <tr key={line.teamId}>
+                  <td>{line.teamName}</td>
+                  {Array.from({ length: boxScore.inningsToShow }, (_, index) => (
+                    <td key={index + 1}>{line.innings[index] ?? "-"}</td>
+                  ))}
+                  <td>{line.runs}</td>
+                  <td>{line.hits}</td>
+                  <td>{line.errors}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="section">
         <div className="section-heading">
           <h2>打者統計</h2>
-          <span>{isComplete ? "AB / H / HR / RBI / BB / SO / R" : "比賽結束後顯示"}</span>
+          <span>{isComplete ? "最終 AB / H / HR / RBI / BB / SO / R" : "Live AB / H / HR / RBI / BB / SO / R"}</span>
         </div>
-        {isComplete ? (
-          <div className="stat-columns">
-            <BattingTable title={result.awayTeamName} rows={awayBatting} />
-            <BattingTable title={result.homeTeamName} rows={homeBatting} />
-          </div>
-        ) : (
-          <p className="empty-message">球員統計將於比賽結束後顯示。</p>
-        )}
+        <div className="stat-columns">
+          <BattingTable title={result.awayTeamName} rows={awayBatting} />
+          <BattingTable title={result.homeTeamName} rows={homeBatting} />
+        </div>
       </section>
 
       <section className="section">
         <div className="section-heading">
           <h2>投手統計</h2>
-          <span>{isComplete ? "IP / H / R / ER / BB / SO / HR" : "比賽結束後顯示"}</span>
+          <span>{isComplete ? "最終 IP / H / R / ER / BB / SO / HR" : "Live IP / H / R / ER / BB / SO / HR"}</span>
         </div>
-        {isComplete ? (
-          <div className="stat-columns">
-            <PitchingTable title={result.awayTeamName} rows={awayPitching} />
-            <PitchingTable title={result.homeTeamName} rows={homePitching} />
-          </div>
-        ) : (
-          <p className="empty-message">球員統計將於比賽結束後顯示。</p>
-        )}
+        <div className="stat-columns">
+          <PitchingTable title={result.awayTeamName} rows={awayPitching} />
+          <PitchingTable title={result.homeTeamName} rows={homePitching} />
+        </div>
       </section>
 
       {isComplete ? (
@@ -425,6 +499,260 @@ function basesLabel(bases: BaseSnapshot): string {
   ].filter(Boolean);
 
   return occupied.length > 0 ? occupied.join("、") : "壘上無人";
+}
+
+function finalBoxScore(
+  awayLine: GameResultType["lines"]["away"],
+  homeLine: GameResultType["lines"]["home"],
+  inningsPlayed: number,
+): LiveBoxScore {
+  const inningsToShow = Math.max(9, inningsPlayed);
+
+  return {
+    inningsToShow,
+    lines: {
+      away: {
+        ...awayLine,
+        innings: Array.from({ length: inningsToShow }, (_, index) => awayLine.innings[index] ?? 0),
+      },
+      home: {
+        ...homeLine,
+        innings: Array.from({ length: inningsToShow }, (_, index) => homeLine.innings[index] ?? 0),
+      },
+    },
+  };
+}
+
+function buildLiveBoxScore(
+  events: GameEvent[],
+  awayTeamId: string,
+  homeTeamId: string,
+  awayTeamName: string,
+  homeTeamName: string,
+): LiveBoxScore {
+  const maxVisibleInning = Math.max(1, ...events.map((event) => event.inningNumber));
+  const inningsToShow = Math.max(9, maxVisibleInning);
+  const awayLine = createLiveLine(awayTeamId, awayTeamName, inningsToShow);
+  const homeLine = createLiveLine(homeTeamId, homeTeamName, inningsToShow);
+  let previousAwayScore = 0;
+  let previousHomeScore = 0;
+
+  for (const event of events) {
+    const battingLine = event.battingTeamId === awayTeamId ? awayLine : homeLine;
+    const inningIndex = event.inningNumber - 1;
+
+    battingLine.innings[inningIndex] ??= 0;
+
+    if (event.scoreAfter.away > previousAwayScore) {
+      const runs = event.scoreAfter.away - previousAwayScore;
+      awayLine.runs += runs;
+      awayLine.innings[inningIndex] = (awayLine.innings[inningIndex] ?? 0) + runs;
+    }
+
+    if (event.scoreAfter.home > previousHomeScore) {
+      const runs = event.scoreAfter.home - previousHomeScore;
+      homeLine.runs += runs;
+      homeLine.innings[inningIndex] = (homeLine.innings[inningIndex] ?? 0) + runs;
+    }
+
+    if (event.type === "plateAppearanceResult" && hitResults.has(event.result)) {
+      battingLine.hits += 1;
+    }
+
+    previousAwayScore = event.scoreAfter.away;
+    previousHomeScore = event.scoreAfter.home;
+  }
+
+  return {
+    inningsToShow,
+    lines: {
+      away: awayLine,
+      home: homeLine,
+    },
+  };
+}
+
+function createLiveLine(teamId: string, teamName: string, inningsToShow: number): DisplayGameLine {
+  return {
+    teamId,
+    teamName,
+    runs: 0,
+    hits: 0,
+    errors: 0,
+    innings: Array.from({ length: inningsToShow }, () => null),
+  };
+}
+
+function buildLiveBattingStats({
+  events,
+  awayTeamId,
+  homeTeamId,
+  awayStartingBatters,
+  homeStartingBatters,
+}: {
+  events: GameEvent[];
+  awayTeamId: string;
+  homeTeamId: string;
+  awayStartingBatters: LineupPlayerIdentity[];
+  homeStartingBatters: LineupPlayerIdentity[];
+}): Record<string, BatterGameStats[]> {
+  const rows = new Map<string, BatterGameStats>();
+
+  for (const batter of [...awayStartingBatters, ...homeStartingBatters]) {
+    getLiveBatterRow(rows, batter.playerId, batter.playerName, batter.teamId);
+  }
+
+  for (const event of events) {
+    if (event.type === "plateAppearanceResult") {
+      const row = getLiveBatterRow(rows, event.batterId, event.batterName, event.battingTeamId);
+
+      if (atBatResults.has(event.result)) {
+        row.AB += 1;
+      }
+
+      if (hitResults.has(event.result)) {
+        row.H += 1;
+      }
+
+      if (event.result === "homerun") {
+        row.HR += 1;
+      }
+
+      if (event.result === "walk") {
+        row.BB += 1;
+      }
+
+      if (event.result === "strikeout") {
+        row.SO += 1;
+      }
+
+      row.RBI += event.runsScored;
+    }
+
+    if (event.type === "runScored") {
+      const row = getLiveBatterRow(rows, event.runnerId, event.runnerName, event.battingTeamId);
+      row.R += 1;
+    }
+  }
+
+  return rowsByTeam(rows, awayTeamId, homeTeamId);
+}
+
+function buildLivePitchingStats({
+  events,
+  awayTeamId,
+  homeTeamId,
+  awayStartingPitcher,
+  homeStartingPitcher,
+}: {
+  events: GameEvent[];
+  awayTeamId: string;
+  homeTeamId: string;
+  awayStartingPitcher: LineupPlayerIdentity;
+  homeStartingPitcher: LineupPlayerIdentity;
+}): Record<string, PitcherGameStats[]> {
+  const rows = new Map<string, PitcherGameStats>();
+
+  for (const pitcher of [awayStartingPitcher, homeStartingPitcher]) {
+    getLivePitcherRow(rows, pitcher.playerId, pitcher.playerName, pitcher.teamId);
+  }
+
+  for (const event of events) {
+    if (event.type !== "plateAppearanceResult") {
+      continue;
+    }
+
+    const row = getLivePitcherRow(rows, event.pitcherId, event.pitcherName, event.pitchingTeamId);
+    row.outsPitched += Math.max(0, event.outsAfter - event.outsBefore);
+
+    if (hitResults.has(event.result)) {
+      row.H += 1;
+    }
+
+    if (event.result === "homerun") {
+      row.HR += 1;
+    }
+
+    if (event.result === "walk") {
+      row.BB += 1;
+    }
+
+    if (event.result === "strikeout") {
+      row.SO += 1;
+    }
+
+    row.R += event.runsScored;
+    row.ER += event.runsScored;
+  }
+
+  return rowsByTeam(rows, awayTeamId, homeTeamId);
+}
+
+function getLiveBatterRow(
+  rows: Map<string, BatterGameStats>,
+  playerId: string,
+  playerName: string,
+  teamId: string,
+): BatterGameStats {
+  const existing = rows.get(playerId);
+
+  if (existing) {
+    return existing;
+  }
+
+  const row: BatterGameStats = {
+    playerId,
+    playerName,
+    teamId,
+    AB: 0,
+    H: 0,
+    HR: 0,
+    RBI: 0,
+    BB: 0,
+    SO: 0,
+    R: 0,
+  };
+  rows.set(playerId, row);
+  return row;
+}
+
+function getLivePitcherRow(
+  rows: Map<string, PitcherGameStats>,
+  playerId: string,
+  playerName: string,
+  teamId: string,
+): PitcherGameStats {
+  const existing = rows.get(playerId);
+
+  if (existing) {
+    return existing;
+  }
+
+  const row: PitcherGameStats = {
+    playerId,
+    playerName,
+    teamId,
+    outsPitched: 0,
+    H: 0,
+    R: 0,
+    ER: 0,
+    BB: 0,
+    SO: 0,
+    HR: 0,
+  };
+  rows.set(playerId, row);
+  return row;
+}
+
+function rowsByTeam<T extends { teamId: string }>(
+  rows: Map<string, T>,
+  awayTeamId: string,
+  homeTeamId: string,
+): Record<string, T[]> {
+  return {
+    [awayTeamId]: [...rows.values()].filter((row) => row.teamId === awayTeamId),
+    [homeTeamId]: [...rows.values()].filter((row) => row.teamId === homeTeamId),
+  };
 }
 
 function BattingTable({

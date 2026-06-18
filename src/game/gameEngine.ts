@@ -5,6 +5,7 @@ import type {
   GameResult,
   HalfInning,
   HalfInningSide,
+  LineupPlayerIdentity,
   PitcherGameStats,
   PitchResult,
   PlateAppearanceResult,
@@ -793,6 +794,24 @@ function createLine(team: Team): TeamGameLine {
   };
 }
 
+function lineupIdentity(player: Player, team: Team): LineupPlayerIdentity {
+  return {
+    playerId: player.id,
+    playerName: player.name,
+    teamId: team.id,
+  };
+}
+
+function createLineup(
+  team: Team,
+  startingPitcher: Player,
+): { batters: LineupPlayerIdentity[]; startingPitcher: LineupPlayerIdentity } {
+  return {
+    batters: team.lineup.map((_, index) => lineupIdentity(getLineupPlayer(team, index), team)),
+    startingPitcher: lineupIdentity(startingPitcher, team),
+  };
+}
+
 function ensureInningSlots(line: TeamGameLine, innings: number): void {
   while (line.innings.length < innings) {
     line.innings.push(0);
@@ -892,6 +911,10 @@ export function simulateGame(awayTeam: Team, homeTeam: Team, seed: number): Game
     innings: inningsPlayed,
     halfInnings,
     events,
+    lineups: {
+      away: createLineup(awayTeam, awayPitcher),
+      home: createLineup(homeTeam, homePitcher),
+    },
     finalScore: {
       away: awayLine.runs,
       home: homeLine.runs,

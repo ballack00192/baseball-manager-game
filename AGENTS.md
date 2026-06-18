@@ -40,8 +40,15 @@
 - 同一場比賽的逐半局、逐球、重新播放、暫停、繼續、速度切換與模式切換都必須使用同一份 `GameResult`。
 - `GameResult` 可以預先存在，但 UI 不得提前揭露未播放事件、最終比分、勝敗、完整 Box Score 或完整球員統計。
 - 播放中只能顯示 `eventCursor` 已揭露的資訊。
+- Live Box Score、Live 打者統計與 Live 投手統計必須從 `visibleEvents` 推導。
+- 播放中禁止直接使用 `finalScore`、`result.lines`、`boxScore`、`playerStats`、`battingStats` 或 `pitchingStats` 顯示 Live 資訊。
+- Live Box Score 應固定顯示 1～9 局欄位；延長賽欄位只能在 `visibleEvents` 實際進入該局後顯示，不得用最終 `inningsPlayed` 提前顯示。
+- Live 打者統計必須以先發打線建立 0 rows，再由 `visibleEvents` 累積；替補打者只在事件出現後追加。
+- Live 投手統計至少要先列出先發投手 0 rows，後續投手依事件出現順序追加。
+- 播放中禁止使用 final `battingStats` / `pitchingStats` 的數字初始化 Live 統計。
 - 賽前尚未播放時切換播放模式應立即生效；播放中才等待下一個安全切換點。
 - 修改 game engine、playback controller、stat calculator 時，必須確認戰報、比分、Box Score、打者統計與投手統計一致。
+- 修改 live stats 後，必須確認播放完成時 Live 統計與 final 統計一致。
 - 切換播放模式不得造成事件重複、得分重複、球數錯亂、壘包狀態錯亂或統計錯亂。
 - 戰績與 localStorage 保存的聯盟狀態只能在播放完成後提交一次，避免播放中污染戰績。
 - 戰報文字區應位於目前比賽狀態與 Box Score 中間，且最新事件顯示在最上方。

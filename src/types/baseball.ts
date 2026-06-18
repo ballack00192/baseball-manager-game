@@ -120,6 +120,17 @@ export interface TeamGameLine {
   innings: number[];
 }
 
+export interface LineupPlayerIdentity {
+  playerId: string;
+  playerName: string;
+  teamId: string;
+}
+
+export interface GameLineup {
+  batters: LineupPlayerIdentity[];
+  startingPitcher: LineupPlayerIdentity;
+}
+
 export interface BaseSnapshot {
   first: string | null;
   second: string | null;
@@ -224,6 +235,10 @@ export interface GameResult {
   innings: number;
   halfInnings: HalfInning[];
   events: GameEvent[];
+  lineups: {
+    away: GameLineup;
+    home: GameLineup;
+  };
   finalScore: ScoreSnapshot;
   boxScore: {
     away: TeamGameLine;
