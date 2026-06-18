@@ -32,6 +32,20 @@ button {
   font-weight: 700;
 }
 
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+select {
+  min-height: 40px;
+  border: 1px solid #b8c6b0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #172019;
+  font: inherit;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -223,6 +237,26 @@ h3 {
 .play-log li {
   padding-bottom: 0.55rem;
   border-bottom: 1px dashed #d7dfd2;
+}
+
+.playback-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 1rem;
+}
+
+.playback-controls label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 160px;
+  color: #60705f;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.playback-controls select {
+  padding: 0 0.75rem;
 }
 
 @media (max-width: 900px) {

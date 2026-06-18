@@ -1,7 +1,9 @@
 export type BattingHand = "L" | "R" | "S";
 export type ThrowingHand = "L" | "R";
 export type PlayerRole = "batter" | "pitcher";
-export type HalfInning = "top" | "bottom";
+export type HalfInningSide = "top" | "bottom";
+export type PlaybackMode = "halfInning" | "pitch";
+export type PlaybackSpeed = "slow" | "normal" | "fast" | "instant";
 
 export type Position =
   | "C"
@@ -25,6 +27,15 @@ export type PlateAppearanceResult =
   | "double"
   | "triple"
   | "homerun";
+
+export type PitchResult = "ball" | "calledStrike" | "swingingStrike" | "foul" | "ballInPlay";
+export type GameEventType =
+  | "pitch"
+  | "plateAppearanceResult"
+  | "runScored"
+  | "inningStart"
+  | "inningEnd"
+  | "scoreUpdate";
 
 export interface Player {
   id: string;
@@ -109,10 +120,21 @@ export interface TeamGameLine {
   innings: number[];
 }
 
+export interface BaseSnapshot {
+  first: string | null;
+  second: string | null;
+  third: string | null;
+}
+
+export interface ScoreSnapshot {
+  away: number;
+  home: number;
+}
+
 export interface PlayLog {
   id: string;
   inning: number;
-  half: HalfInning;
+  half: HalfInningSide;
   offenseTeamId: string;
   defenseTeamId: string;
   batterId: string;
@@ -122,6 +144,71 @@ export interface PlayLog {
   awayScore: number;
   homeScore: number;
   text: string;
+}
+
+interface GameEventBase {
+  id: string;
+  type: GameEventType;
+  inningNumber: number;
+  topOrBottom: HalfInningSide;
+  battingTeamId: string;
+  pitchingTeamId: string;
+  description: string;
+  basesBefore: BaseSnapshot;
+  basesAfter: BaseSnapshot;
+  outsBefore: number;
+  outsAfter: number;
+  scoreBefore: ScoreSnapshot;
+  scoreAfter: ScoreSnapshot;
+}
+
+export interface PitchEvent extends GameEventBase {
+  type: "pitch";
+  batterId: string;
+  batterName: string;
+  pitcherId: string;
+  pitcherName: string;
+  pitchNumberInPlateAppearance: number;
+  ballsBefore: number;
+  strikesBefore: number;
+  ballsAfter: number;
+  strikesAfter: number;
+  result: PitchResult;
+  plateAppearanceResult?: PlateAppearanceResult;
+}
+
+export interface PlateAppearanceResultEvent extends GameEventBase {
+  type: "plateAppearanceResult";
+  batterId: string;
+  batterName: string;
+  pitcherId: string;
+  pitcherName: string;
+  result: PlateAppearanceResult;
+  runsScored: number;
+}
+
+export interface RunScoredEvent extends GameEventBase {
+  type: "runScored";
+  runnerId: string;
+  runnerName: string;
+}
+
+export interface InningMarkerEvent extends GameEventBase {
+  type: "inningStart" | "inningEnd" | "scoreUpdate";
+}
+
+export type GameEvent =
+  | PitchEvent
+  | PlateAppearanceResultEvent
+  | RunScoredEvent
+  | InningMarkerEvent;
+
+export interface HalfInning {
+  inningNumber: number;
+  topOrBottom: HalfInningSide;
+  battingTeamId: string;
+  pitchingTeamId: string;
+  events: GameEvent[];
 }
 
 export interface GameResult {
@@ -134,6 +221,18 @@ export interface GameResult {
   winnerTeamId: string | null;
   isTie: boolean;
   inningsPlayed: number;
+  innings: number;
+  halfInnings: HalfInning[];
+  events: GameEvent[];
+  finalScore: ScoreSnapshot;
+  boxScore: {
+    away: TeamGameLine;
+    home: TeamGameLine;
+  };
+  playerStats: {
+    batting: Record<string, BatterGameStats[]>;
+    pitching: Record<string, PitcherGameStats[]>;
+  };
   lines: {
     away: TeamGameLine;
     home: TeamGameLine;

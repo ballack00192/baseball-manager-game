@@ -17,15 +17,33 @@
 - UI 元件集中在 `src/components/`。
 - 避免把比賽邏輯寫死在 React component 裡。
 
+## 開發環境要求
+
+- 主要開發環境為 WSL Ubuntu。
+- 預設在 WSL 專案根目錄工作，例如 `~/projects/baseball-manager-game`。
+- 專案建議放在 WSL Linux 檔案系統，不建議放在 `/mnt/c/Users/...`、Windows Documents 或其他 Windows 檔案系統路徑下開發。
+- 不要假設 Windows 路徑是主要開發目錄。
+- 開發工具包含 WSL Ubuntu、Git、Node.js / npm、React + TypeScript + Vite、Codex CLI、VS Code Remote WSL。
+- 避免在 `/mnt/c` 底下執行 `npm install`、`npm run build` 或 `codex`。
+
 ## Game Engine 要求
 
 - `src/game/gameEngine.ts` 應維持可測試、可重現、可調整。
 - 新增隨機邏輯時盡量透過 seed-based RNG，避免無法重現的 `Math.random()`。
 - 能力值應持續影響長期結果，避免只靠純隨機。
 - 修改打席公式、跑壘規則或統計規則時，要確認 `npm run build` 成功。
+- 修改功能後必須執行 `npm run build`。
+
+## Game Playback 要求
+
+- 播放模式只控制如何呈現已模擬完成的比賽事件，不得在播放中重新模擬比賽。
+- 同一場比賽的逐半局、逐球、重新播放、暫停、繼續、速度切換與模式切換都必須使用同一份 `GameResult`。
+- 修改 game engine、playback controller、stat calculator 時，必須確認戰報、比分、Box Score、打者統計與投手統計一致。
+- 切換播放模式不得造成事件重複、得分重複、球數錯亂、壘包狀態錯亂或統計錯亂。
+- localStorage 保存的聯盟狀態仍只應在比賽結果確認更新時寫入一次，避免播放中污染戰績。
 
 ## 文件同步
 
-- 修改功能、限制或啟動方式時，要同步更新 `README.md`。
+- 修改功能、限制、啟動方式或開發流程時，要同步更新 `README.md` 與 `AI_RULES.md`。
 - 修改專案規則或 AI 協作規範時，要同步更新 `AGENTS.md` 與 `AI_RULES.md`。
 - 若新增真實資料來源、外部 API 或授權內容，必須先停止並重新確認需求；目前 MVP 不允許此類內容。

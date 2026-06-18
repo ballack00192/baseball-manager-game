@@ -1,5 +1,14 @@
 # AI_RULES
 
+## 開發環境規則
+
+1. 主要開發環境為 WSL Ubuntu。
+2. 主要開發路徑為 WSL Linux filesystem，例如 `~/projects/baseball-manager-game`。
+3. 不建議將專案放在 `/mnt/c/Users/...`、Windows Documents 或其他 Windows 檔案系統路徑下開發。
+4. 避免在 `/mnt/c` 底下執行 `npm install`、`npm run build`、`codex`。
+5. 開發工具包含 WSL Ubuntu、Git、Node.js / npm、React + TypeScript + Vite、Codex CLI、VS Code Remote WSL。
+6. 修改功能、限制、啟動方式或開發流程時，必須同步更新 `README.md`、`AGENTS.md` 與 `AI_RULES.md`。
+
 ## 專案資料規則
 
 1. 所有遊戲資料必須架空。
@@ -7,6 +16,7 @@
 3. 禁止使用真實球員、真實球隊、真實 Logo、真實聯盟名稱作為遊戲內容。
 4. 禁止以 MLB、CPBL、NPB 或其他真實聯盟資料建立預設資料、球員名單、賽程、戰績或 UI 世界觀。
 5. 假球員姓名可以有台灣、日本、美式混合風格，但不得直接引用真實球員姓名。
+6. 所有遊戲資料仍必須架空，不得使用真實球員、球隊、Logo 或聯盟資料。
 
 ## 程式架構規則
 
@@ -24,6 +34,17 @@
 3. 能力值必須明顯影響長期表現。
 4. 打席公式可以簡化，但必須合理反映打者 contact、power、eye、speed、defense 與投手 stuff、control、stamina、movement 的用途。
 5. 統計更新要與打席結果一致，Box Score、打者統計與投手統計需要互相對得上。
+
+## Game Playback 規則
+
+1. 播放模式只控制呈現，不得在播放過程中重新模擬比賽。
+2. `GameResult` 應支援逐半局與逐球播放所需的 halfInnings、events、finalScore、boxScore、playerStats。
+3. 逐半局播放一次推進一個半局，逐球播放一次推進一個 PitchEvent 與該球直接造成的結果事件。
+4. 切換播放模式時必須使用安全切換點，不得造成事件重複、得分重複、統計錯亂、比分錯亂、球數錯亂或壘包狀態錯亂。
+5. 速度切換只影響下一個播放事件的 interval，不得改變比賽結果。
+6. 重新播放本場比賽只能重設播放進度，不得重新產生不同結果。
+7. localStorage 保存的聯盟狀態仍只應在比賽結果確認更新時寫入一次，避免播放中污染戰績。
+8. 修改 game engine、playback controller 或 stat calculator 後，必須執行 `npm run build` 並確認成功。
 
 ## UI 規則
 

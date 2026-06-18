@@ -9,6 +9,8 @@ type View = "overview" | "result";
 
 export default function App() {
   const [league, setLeague] = useState<League>(() => loadOrCreateLeague());
+  const [pendingLeague, setPendingLeague] = useState<League | null>(null);
+  const [committedResultId, setCommittedResultId] = useState<string | null>(null);
   const [latestResult, setLatestResult] = useState<GameResultType | null>(null);
   const [view, setView] = useState<View>("overview");
 
@@ -17,15 +19,28 @@ export default function App() {
 
   const handleStartGame = () => {
     const bundle = playNextGame(league);
-    setLeague(bundle.league);
-    saveLeague(bundle.league);
+    setPendingLeague(bundle.league);
+    setCommittedResultId(null);
     setLatestResult(bundle.playerGame);
     setView("result");
+  };
+
+  const handlePlaybackComplete = () => {
+    if (!latestResult || !pendingLeague || committedResultId === latestResult.id) {
+      return;
+    }
+
+    setLeague(pendingLeague);
+    saveLeague(pendingLeague);
+    setPendingLeague(null);
+    setCommittedResultId(latestResult.id);
   };
 
   const handleRestartLeague = () => {
     const freshLeague = resetSaveGame();
     setLeague(freshLeague);
+    setPendingLeague(null);
+    setCommittedResultId(null);
     setLatestResult(null);
     setView("overview");
   };
@@ -36,6 +51,7 @@ export default function App() {
         result={latestResult}
         playerTeamId={league.playerTeamId}
         onBack={() => setView("overview")}
+        onPlaybackComplete={handlePlaybackComplete}
       />
     );
   }
