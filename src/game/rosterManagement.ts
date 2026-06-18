@@ -19,6 +19,14 @@ export function getMajorPitchers(team: Team): Player[] {
   return getMajorPlayers(team).filter((player) => player.role === "pitcher");
 }
 
+export function getRosterLockRemaining(player: Player, currentGamesPlayed: number): number {
+  return Math.max(0, (player.rosterLockedUntilGame ?? currentGamesPlayed) - currentGamesPlayed);
+}
+
+export function isRosterLocked(player: Player, currentGamesPlayed: number): boolean {
+  return getRosterLockRemaining(player, currentGamesPlayed) > 0;
+}
+
 export function validateMajorRoster(team: Team): string | null {
   const majorPlayers = getMajorPlayers(team);
   const minorPlayers = getMinorPlayers(team);
@@ -64,6 +72,7 @@ export function swapRosterStatus(
   team: Team,
   majorPlayerId: string,
   minorPlayerId: string,
+  currentGamesPlayed: number,
 ): { team: Team | null; error: string | null } {
   const majorPlayer = team.players.find((player) => player.id === majorPlayerId);
   const minorPlayer = team.players.find((player) => player.id === minorPlayerId);
@@ -80,13 +89,23 @@ export function swapRosterStatus(
     return { team: null, error: "第一階段僅允許同角色交換" };
   }
 
+  if (isRosterLocked(majorPlayer, currentGamesPlayed)) {
+    return { team: null, error: "該一軍球員仍在升降冷卻中" };
+  }
+
+  if (isRosterLocked(minorPlayer, currentGamesPlayed)) {
+    return { team: null, error: "該二軍球員仍在升降冷卻中" };
+  }
+
+  const rosterLockedUntilGame = currentGamesPlayed + 3;
+
   const players = team.players.map((player) => {
     if (player.id === majorPlayerId) {
-      return { ...player, rosterStatus: "minor" as const };
+      return { ...player, rosterStatus: "minor" as const, rosterLockedUntilGame };
     }
 
     if (player.id === minorPlayerId) {
-      return { ...player, rosterStatus: "major" as const };
+      return { ...player, rosterStatus: "major" as const, rosterLockedUntilGame };
     }
 
     return player;

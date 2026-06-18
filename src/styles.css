@@ -434,6 +434,18 @@ h3 {
   color: #24412b;
 }
 
+.roster-lock-badge {
+  display: inline-block;
+  border: 1px solid #d7dfd2;
+  border-radius: 999px;
+  background: #f1f4ec;
+  color: #60705f;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 0.35rem 0.65rem;
+  white-space: nowrap;
+}
+
 .highlight-row td {
   background: #edf6e6;
   font-weight: 700;

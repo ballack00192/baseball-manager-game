@@ -58,6 +58,7 @@ export interface Player {
   movement: number;
   potential: number;
   rosterStatus: RosterStatus;
+  rosterLockedUntilGame?: number;
 }
 
 export interface TeamRecord {

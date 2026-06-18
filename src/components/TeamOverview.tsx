@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { League, Team } from "../types/baseball";
 import { recordLabel } from "../game/statCalculator";
-import { swapRosterStatus } from "../game/rosterManagement";
+import { isRosterLocked, swapRosterStatus } from "../game/rosterManagement";
 import { PlayerTable } from "./PlayerTable";
 import { LeagueStandings } from "./LeagueStandings";
 
@@ -26,6 +26,14 @@ export function TeamOverview({
   const [rosterMessage, setRosterMessage] = useState<string | null>(null);
 
   const handlePromoteRequest = (playerId: string) => {
+    const player = playerTeam.players.find((candidate) => candidate.id === playerId);
+
+    if (!player || isRosterLocked(player, league.gamesPlayed)) {
+      setSelectedMinorPlayerId(null);
+      setRosterMessage("該球員仍在升降冷卻中");
+      return;
+    }
+
     setSelectedMinorPlayerId(playerId);
     setRosterMessage("請選擇一名同角色一軍球員下放");
   };
@@ -35,7 +43,20 @@ export function TeamOverview({
       return;
     }
 
-    const result = swapRosterStatus(playerTeam, majorPlayerId, selectedMinorPlayerId);
+    const selectedMinorPlayer = playerTeam.players.find((player) => player.id === selectedMinorPlayerId);
+
+    if (!selectedMinorPlayer || isRosterLocked(selectedMinorPlayer, league.gamesPlayed)) {
+      setSelectedMinorPlayerId(null);
+      setRosterMessage("該二軍球員仍在升降冷卻中");
+      return;
+    }
+
+    const result = swapRosterStatus(
+      playerTeam,
+      majorPlayerId,
+      selectedMinorPlayerId,
+      league.gamesPlayed,
+    );
 
     if (!result.team) {
       setRosterMessage(result.error ?? "交換失敗");
@@ -87,6 +108,7 @@ export function TeamOverview({
         <div>
           <PlayerTable
             battingStats={league.playerSeasonStats.batting}
+            currentGamesPlayed={league.gamesPlayed}
             onCancelRosterSwap={handleCancelSwap}
             onPromoteRequest={handlePromoteRequest}
             onSwapWithMajor={handleSwap}

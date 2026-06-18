@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Player, PlayerSeasonBattingStats, PlayerSeasonPitchingStats } from "../types/baseball";
+import { getRosterLockRemaining } from "../game/rosterManagement";
 import { formatInningsPitched } from "../game/statCalculator";
 import {
   calculateBatterRates,
@@ -17,6 +18,7 @@ interface PlayerTableProps {
   pitchingStats: Record<string, PlayerSeasonPitchingStats>;
   selectedMinorPlayerId: string | null;
   rosterMessage: string | null;
+  currentGamesPlayed: number;
   onPromoteRequest: (playerId: string) => void;
   onSwapWithMajor: (playerId: string) => void;
   onCancelRosterSwap: () => void;
@@ -28,6 +30,7 @@ export function PlayerTable({
   pitchingStats,
   selectedMinorPlayerId,
   rosterMessage,
+  currentGamesPlayed,
   onPromoteRequest,
   onSwapWithMajor,
   onCancelRosterSwap,
@@ -65,13 +68,12 @@ export function PlayerTable({
         battingStats={battingStats}
         renderAction={(player) =>
           selectedMinorPlayer?.role === "batter" ? (
-            <button
-              className="ghost-button compact-button"
+            <RosterAction
+              currentGamesPlayed={currentGamesPlayed}
+              label="與此球員交換"
               onClick={() => onSwapWithMajor(player.id)}
-              type="button"
-            >
-              與此球員交換
-            </button>
+              player={player}
+            />
           ) : null
         }
       />
@@ -82,13 +84,12 @@ export function PlayerTable({
         players={majorPitchers}
         renderAction={(player) =>
           selectedMinorPlayer?.role === "pitcher" ? (
-            <button
-              className="ghost-button compact-button"
+            <RosterAction
+              currentGamesPlayed={currentGamesPlayed}
+              label="與此球員交換"
               onClick={() => onSwapWithMajor(player.id)}
-              type="button"
-            >
-              與此球員交換
-            </button>
+              player={player}
+            />
           ) : null
         }
       />
@@ -98,14 +99,13 @@ export function PlayerTable({
         players={minorBatters}
         battingStats={battingStats}
         renderAction={(player) => (
-          <button
-            className="ghost-button compact-button"
+          <RosterAction
+            currentGamesPlayed={currentGamesPlayed}
             disabled={Boolean(selectedMinorPlayerId)}
+            label="升上一軍"
             onClick={() => onPromoteRequest(player.id)}
-            type="button"
-          >
-            升上一軍
-          </button>
+            player={player}
+          />
         )}
       />
 
@@ -114,17 +114,42 @@ export function PlayerTable({
         pitchingStats={pitchingStats}
         players={minorPitchers}
         renderAction={(player) => (
-          <button
-            className="ghost-button compact-button"
+          <RosterAction
+            currentGamesPlayed={currentGamesPlayed}
             disabled={Boolean(selectedMinorPlayerId)}
+            label="升上一軍"
             onClick={() => onPromoteRequest(player.id)}
-            type="button"
-          >
-            升上一軍
-          </button>
+            player={player}
+          />
         )}
       />
     </section>
+  );
+}
+
+function RosterAction({
+  currentGamesPlayed,
+  disabled = false,
+  label,
+  onClick,
+  player,
+}: {
+  currentGamesPlayed: number;
+  disabled?: boolean;
+  label: string;
+  onClick: () => void;
+  player: Player;
+}) {
+  const remaining = getRosterLockRemaining(player, currentGamesPlayed);
+
+  if (remaining > 0) {
+    return <span className="roster-lock-badge">冷卻 {remaining} 場</span>;
+  }
+
+  return (
+    <button className="ghost-button compact-button" disabled={disabled} onClick={onClick} type="button">
+      {label}
+    </button>
   );
 }
 
