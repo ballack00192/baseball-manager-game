@@ -6,8 +6,7 @@ interface CountBoardProps {
 
 export function CountBoard({ balls, strikes, outs }: CountBoardProps) {
   return (
-    <div className="count-board-card">
-      <h3>B / S / O</h3>
+    <div className="count-board-widget">
       <IndicatorRow active={balls} color="ball" label="B" max={4} />
       <IndicatorRow active={strikes} color="strike" label="S" max={3} />
       <IndicatorRow active={outs} color="out" label="O" max={3} />

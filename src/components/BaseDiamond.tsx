@@ -6,8 +6,7 @@ interface BaseDiamondProps {
 
 export function BaseDiamond({ bases }: BaseDiamondProps) {
   return (
-    <div className="base-diamond-card">
-      <h3>壘包狀態</h3>
+    <div className="base-diamond-widget">
       <svg className="base-diamond" viewBox="0 0 180 150" role="img" aria-label="壘包狀態圖">
         <polygon className="field-diamond" points="90,20 150,75 90,130 30,75" />
         <Base x={135} y={78} occupied={Boolean(bases.first)} label="一壘" />

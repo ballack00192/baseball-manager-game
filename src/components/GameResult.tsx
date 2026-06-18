@@ -12,6 +12,7 @@ import type {
 } from "../types/baseball";
 import { BaseDiamond } from "./BaseDiamond";
 import { CountBoard } from "./CountBoard";
+import { MatchupCard, type MatchupPlayer } from "./MatchupCard";
 import { formatInningsPitched } from "../game/statCalculator";
 
 interface GameResultProps {
@@ -102,6 +103,10 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
     : "賽前";
   const currentBalls = latestPitch?.ballsAfter ?? 0;
   const currentStrikes = latestPitch?.strikesAfter ?? 0;
+  const currentMatchup = useMemo(
+    () => getCurrentMatchup(visibleEvents, result),
+    [result, visibleEvents],
+  );
   const liveBoxScore = useMemo(
     () =>
       buildLiveBoxScore(
@@ -325,8 +330,13 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
           </div>
         </div>
         <div className="status-visuals">
-          <BaseDiamond bases={currentBases} />
-          <CountBoard balls={currentBalls} outs={currentOuts} strikes={currentStrikes} />
+          <div className="status-card field-status-card">
+            <h3>場上狀態</h3>
+            <BaseDiamond bases={currentBases} />
+            <div className="field-status-divider" />
+            <CountBoard balls={currentBalls} outs={currentOuts} strikes={currentStrikes} />
+          </div>
+          <MatchupCard batter={currentMatchup.batter} pitcher={currentMatchup.pitcher} />
         </div>
       </section>
 
@@ -488,6 +498,61 @@ function isSafePlaybackModeSwitchPoint(events: GameEvent[], eventCursor: number)
   }
 
   return false;
+}
+
+function getCurrentMatchup(
+  visibleEvents: GameEvent[],
+  result: GameResultType,
+): { batter: MatchupPlayer | null; pitcher: MatchupPlayer | null } {
+  const latestMatchupEvent = [...visibleEvents]
+    .reverse()
+    .find((event) => event.type === "pitch" || event.type === "plateAppearanceResult");
+
+  if (latestMatchupEvent?.type === "pitch" || latestMatchupEvent?.type === "plateAppearanceResult") {
+    return {
+      batter: {
+        name: latestMatchupEvent.batterName,
+        teamName: teamNameById(latestMatchupEvent.battingTeamId, result),
+      },
+      pitcher: {
+        name: latestMatchupEvent.pitcherName,
+        teamName: teamNameById(latestMatchupEvent.pitchingTeamId, result),
+      },
+    };
+  }
+
+  const openingBatter = result.lineups.away.batters[0];
+  const openingPitcher = result.lineups.home.startingPitcher;
+
+  if (!openingBatter || !openingPitcher) {
+    return {
+      batter: null,
+      pitcher: null,
+    };
+  }
+
+  return {
+    batter: {
+      name: openingBatter.playerName,
+      teamName: teamNameById(openingBatter.teamId, result),
+    },
+    pitcher: {
+      name: openingPitcher.playerName,
+      teamName: teamNameById(openingPitcher.teamId, result),
+    },
+  };
+}
+
+function teamNameById(teamId: string, result: GameResultType): string {
+  if (teamId === result.awayTeamId) {
+    return result.awayTeamName;
+  }
+
+  if (teamId === result.homeTeamId) {
+    return result.homeTeamName;
+  }
+
+  return "未知球隊";
 }
 
 function finalBoxScore(
