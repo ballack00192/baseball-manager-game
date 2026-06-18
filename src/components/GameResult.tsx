@@ -506,7 +506,17 @@ function getCurrentMatchup(
 ): { batter: MatchupPlayer | null; pitcher: MatchupPlayer | null } {
   const latestMatchupEvent = [...visibleEvents]
     .reverse()
-    .find((event) => event.type === "pitch" || event.type === "plateAppearanceResult");
+    .find((event) => event.type === "pitch" || event.type === "plateAppearanceResult" || event.type === "pitchingChange");
+
+  if (latestMatchupEvent?.type === "pitchingChange") {
+    return {
+      batter: null,
+      pitcher: {
+        name: latestMatchupEvent.toPitcherName,
+        teamName: teamNameById(latestMatchupEvent.defensiveTeamId, result),
+      },
+    };
+  }
 
   if (latestMatchupEvent?.type === "pitch" || latestMatchupEvent?.type === "plateAppearanceResult") {
     return {
@@ -712,6 +722,24 @@ function buildLivePitchingStats({
   }
 
   for (const event of events) {
+    if (event.type === "pitchingChange") {
+      getLivePitcherRow(rows, event.toPitcherId, event.toPitcherName, event.pitchingTeamId);
+      continue;
+    }
+
+    if (event.type === "pitch") {
+      const row = getLivePitcherRow(rows, event.pitcherId, event.pitcherName, event.pitchingTeamId);
+      row.pitches += 1;
+
+      if (event.result === "ball") {
+        row.balls += 1;
+      } else {
+        row.strikes += 1;
+      }
+
+      continue;
+    }
+
     if (event.type !== "plateAppearanceResult") {
       continue;
     }
@@ -786,6 +814,9 @@ function getLivePitcherRow(
     playerId,
     playerName,
     teamId,
+    pitches: 0,
+    strikes: 0,
+    balls: 0,
     outsPitched: 0,
     H: 0,
     R: 0,
@@ -793,6 +824,7 @@ function getLivePitcherRow(
     BB: 0,
     SO: 0,
     HR: 0,
+    decision: "ND",
   };
   rows.set(playerId, row);
   return row;
@@ -868,7 +900,9 @@ function PitchingTable({
           <thead>
             <tr>
               <th>投手</th>
+              <th>DEC</th>
               <th>IP</th>
+              <th>P</th>
               <th>H</th>
               <th>R</th>
               <th>ER</th>
@@ -881,7 +915,9 @@ function PitchingTable({
             {rows.map((row) => (
               <tr key={row.playerId}>
                 <td>{row.playerName}</td>
+                <td>{row.decision}</td>
                 <td>{formatInningsPitched(row.outsPitched)}</td>
+                <td>{row.pitches}</td>
                 <td>{row.H}</td>
                 <td>{row.R}</td>
                 <td>{row.ER}</td>

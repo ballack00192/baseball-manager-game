@@ -7,6 +7,8 @@ import type {
   HalfInningSide,
   LineupPlayerIdentity,
   PitcherGameStats,
+  PitchingChangeReason,
+  PitchingDecision,
   PitchResult,
   PlateAppearanceResult,
   PlayLog,
@@ -30,9 +32,8 @@ interface HalfContext {
   half: HalfInningSide;
   offense: Team;
   defense: Team;
-  pitcher: Player;
+  pitchingState: PitchingTeamState;
   batterStats: Map<string, BatterGameStats>;
-  pitcherStats: PitcherGameStats;
   rng: Rng;
   nextBatterIndex: number;
   awayLine: TeamGameLine;
@@ -45,6 +46,29 @@ interface HalfContext {
 interface AdvancementResult {
   bases: BaseState;
   scored: Player[];
+}
+
+interface PitchingAppearanceState {
+  pitcher: Player;
+  stats: PitcherGameStats;
+  pitches: number;
+  battersFaced: number;
+  runsAllowedThisAppearance: number;
+  baserunnersThisAppearance: number;
+  enteredInning: number;
+  enteredHalf: HalfInningSide;
+  enteredWithLead: number;
+  enteredInSaveSituation: boolean;
+  recordedOutsAtEntry: number;
+  removed?: boolean;
+  leftWithLead?: number;
+}
+
+interface PitchingTeamState {
+  team: Team;
+  current: PitchingAppearanceState;
+  appearances: PitchingAppearanceState[];
+  usedPitcherIds: Set<string>;
 }
 
 const hitResults: PlateAppearanceResult[] = ["single", "double", "triple", "homerun"];
@@ -76,6 +100,303 @@ function getStarter(team: Team): Player {
   }
 
   return pitcher;
+}
+
+function createPitcherGameStats(team: Team, pitcher: Player): PitcherGameStats {
+  return createPitcherStats(team, pitcher)[0];
+}
+
+function leadForTeam(team: Team, awayLine: TeamGameLine, homeLine: TeamGameLine): number {
+  return team.id === awayLine.teamId
+    ? awayLine.runs - homeLine.runs
+    : homeLine.runs - awayLine.runs;
+}
+
+function isSaveSituationForTeam(team: Team, inning: number, awayLine: TeamGameLine, homeLine: TeamGameLine): boolean {
+  const lead = leadForTeam(team, awayLine, homeLine);
+  return inning >= 9 && lead >= 1 && lead <= 3;
+}
+
+function createPitchingState(
+  team: Team,
+  starter: Player,
+  inning: number,
+  half: HalfInningSide,
+  awayLine: TeamGameLine,
+  homeLine: TeamGameLine,
+): PitchingTeamState {
+  const stats = createPitcherGameStats(team, starter);
+  const current: PitchingAppearanceState = {
+    pitcher: starter,
+    stats,
+    pitches: 0,
+    battersFaced: 0,
+    runsAllowedThisAppearance: 0,
+    baserunnersThisAppearance: 0,
+    enteredInning: inning,
+    enteredHalf: half,
+    enteredWithLead: leadForTeam(team, awayLine, homeLine),
+    enteredInSaveSituation: isSaveSituationForTeam(team, inning, awayLine, homeLine),
+    recordedOutsAtEntry: 0,
+  };
+
+  return {
+    team,
+    current,
+    appearances: [current],
+    usedPitcherIds: new Set([starter.id]),
+  };
+}
+
+function pitchLimits(pitcher: Player): { softLimit: number; hardLimit: number } {
+  if (pitcher.position === "SP") {
+    const softLimit = 75 + pitcher.stamina * 0.35;
+    return { softLimit, hardLimit: softLimit + 20 };
+  }
+
+  if (pitcher.position === "CP") {
+    const softLimit = 18 + pitcher.stamina * 0.1;
+    return { softLimit, hardLimit: softLimit + 10 };
+  }
+
+  const softLimit = 20 + pitcher.stamina * 0.12;
+  return { softLimit, hardLimit: softLimit + 12 };
+}
+
+function fatigueLevel(appearance: PitchingAppearanceState): number {
+  const { softLimit, hardLimit } = pitchLimits(appearance.pitcher);
+
+  if (appearance.pitches <= softLimit) {
+    return 0;
+  }
+
+  return clamp((appearance.pitches - softLimit) / Math.max(1, hardLimit - softLimit), 0, 1.2);
+}
+
+function relieverScore(player: Player): number {
+  return player.stuff * 0.35 + player.control * 0.3 + player.movement * 0.25 + player.stamina * 0.1;
+}
+
+function availablePitchers(state: PitchingTeamState, role: "SP" | "RP" | "CP" | "ANY"): Player[] {
+  return state.team.players.filter(
+    (player) =>
+      player.rosterStatus === "major" &&
+      player.role === "pitcher" &&
+      !state.usedPitcherIds.has(player.id) &&
+      (role === "ANY" || player.position === role),
+  );
+}
+
+function chooseReliever(state: PitchingTeamState, preferCloser: boolean): Player | null {
+  if (preferCloser) {
+    const closer = availablePitchers(state, "CP").sort((a, b) => relieverScore(b) - relieverScore(a))[0];
+
+    if (closer) {
+      return closer;
+    }
+  }
+
+  const reliever = availablePitchers(state, "RP").sort((a, b) => relieverScore(b) - relieverScore(a))[0];
+
+  if (reliever) {
+    return reliever;
+  }
+
+  const closer = availablePitchers(state, "CP").sort((a, b) => relieverScore(b) - relieverScore(a))[0];
+
+  if (closer) {
+    return closer;
+  }
+
+  return availablePitchers(state, "SP").sort((a, b) => relieverScore(b) - relieverScore(a))[0] ?? null;
+}
+
+function shouldChangePitcher(
+  appearance: PitchingAppearanceState,
+  inning: number,
+  outs: number,
+  defensiveTeam: Team,
+  awayLine: TeamGameLine,
+  homeLine: TeamGameLine,
+): { shouldChange: boolean; reason: PitchingChangeReason; preferCloser: boolean } {
+  const { softLimit, hardLimit } = pitchLimits(appearance.pitcher);
+  const lead = leadForTeam(defensiveTeam, awayLine, homeLine);
+  const saveSituation = isSaveSituationForTeam(defensiveTeam, inning, awayLine, homeLine);
+  const outsInAppearance = appearance.stats.outsPitched;
+
+  if (saveSituation && appearance.pitcher.position !== "CP") {
+    return { shouldChange: true, reason: inning >= 10 ? "extraInning" : "saveSituation", preferCloser: true };
+  }
+
+  if (appearance.pitcher.position === "CP") {
+    if (appearance.runsAllowedThisAppearance >= 3 || appearance.pitches >= hardLimit) {
+      return { shouldChange: true, reason: "roughOuting", preferCloser: false };
+    }
+
+    return { shouldChange: false, reason: "bullpen", preferCloser: false };
+  }
+
+  if (appearance.pitcher.position === "SP") {
+    if (appearance.pitches >= hardLimit) {
+      return { shouldChange: true, reason: "fatigue", preferCloser: false };
+    }
+
+    if (
+      appearance.runsAllowedThisAppearance >= 4 ||
+      appearance.baserunnersThisAppearance >= 8 ||
+      appearance.stats.R >= 5
+    ) {
+      return { shouldChange: true, reason: "roughOuting", preferCloser: false };
+    }
+
+    if (inning >= 7 && lead > 0 && appearance.pitches >= softLimit * 0.85) {
+      return { shouldChange: true, reason: "bullpen", preferCloser: false };
+    }
+
+    if (inning >= 6 && appearance.pitches >= softLimit) {
+      return { shouldChange: true, reason: "fatigue", preferCloser: false };
+    }
+
+    return { shouldChange: false, reason: "bullpen", preferCloser: false };
+  }
+
+  if (appearance.pitches >= hardLimit) {
+    return { shouldChange: true, reason: "fatigue", preferCloser: false };
+  }
+
+  if (appearance.runsAllowedThisAppearance >= 3 || appearance.baserunnersThisAppearance >= 5) {
+    return { shouldChange: true, reason: "roughOuting", preferCloser: false };
+  }
+
+  if (appearance.pitches >= softLimit && outsInAppearance >= 3 && outs === 0) {
+    return { shouldChange: true, reason: "bullpen", preferCloser: false };
+  }
+
+  return { shouldChange: false, reason: "bullpen", preferCloser: false };
+}
+
+function pitchingChangeDescription(
+  inning: number,
+  half: HalfInningSide,
+  team: Team,
+  fromPitcher: Player,
+  toPitcher: Player,
+  reason: PitchingChangeReason,
+): string {
+  const prefix = `${inningLabel(inning, half)}，${team.name}更換投手`;
+
+  if (reason === "saveSituation" || reason === "extraInning") {
+    return `${inningLabel(inning, half)}，進入救援情境，${team.name}推出終結者 ${toPitcher.name} 登板。`;
+  }
+
+  if (reason === "fatigue") {
+    return `${prefix}：${fromPitcher.name} 體力下滑，${toPitcher.name} 接替登板。`;
+  }
+
+  if (reason === "roughOuting") {
+    return `${prefix}：${fromPitcher.name} 狀況不穩，${toPitcher.name} 接替登板。`;
+  }
+
+  return `${prefix}：${fromPitcher.name} 下場，${toPitcher.name} 接替登板。`;
+}
+
+function changePitcher(
+  state: PitchingTeamState,
+  toPitcher: Player,
+  inning: number,
+  half: HalfInningSide,
+  outs: number,
+  bases: BaseState,
+  awayLine: TeamGameLine,
+  homeLine: TeamGameLine,
+  reason: PitchingChangeReason,
+): GameEvent {
+  const fromPitcher = state.current.pitcher;
+  state.current.removed = true;
+  state.current.leftWithLead = leadForTeam(state.team, awayLine, homeLine);
+  const stats = createPitcherGameStats(state.team, toPitcher);
+  const nextAppearance: PitchingAppearanceState = {
+    pitcher: toPitcher,
+    stats,
+    pitches: 0,
+    battersFaced: 0,
+    runsAllowedThisAppearance: 0,
+    baserunnersThisAppearance: 0,
+    enteredInning: inning,
+    enteredHalf: half,
+    enteredWithLead: leadForTeam(state.team, awayLine, homeLine),
+    enteredInSaveSituation: isSaveSituationForTeam(state.team, inning, awayLine, homeLine),
+    recordedOutsAtEntry: state.appearances.reduce((sum, appearance) => sum + appearance.stats.outsPitched, 0),
+  };
+
+  state.current = nextAppearance;
+  state.appearances.push(nextAppearance);
+  state.usedPitcherIds.add(toPitcher.id);
+
+  const score = getScore(awayLine, homeLine);
+  const basesNow = basesSnapshot(bases);
+
+  return {
+    id: `${inning}-${half}-pitching-change-${fromPitcher.id}-${toPitcher.id}`,
+    type: "pitchingChange",
+    inningNumber: inning,
+    topOrBottom: half,
+    battingTeamId: state.team.id === awayLine.teamId ? homeLine.teamId : awayLine.teamId,
+    pitchingTeamId: state.team.id,
+    defensiveTeamId: state.team.id,
+    fromPitcherId: fromPitcher.id,
+    fromPitcherName: fromPitcher.name,
+    toPitcherId: toPitcher.id,
+    toPitcherName: toPitcher.name,
+    reason,
+    description: pitchingChangeDescription(inning, half, state.team, fromPitcher, toPitcher, reason),
+    basesBefore: basesNow,
+    basesAfter: basesNow,
+    outsBefore: outs,
+    outsAfter: outs,
+    scoreBefore: sameScore(score),
+    scoreAfter: sameScore(score),
+  };
+}
+
+function maybeChangePitcher(
+  context: HalfContext,
+  outs: number,
+  bases: BaseState,
+  halfEvents: GameEvent[],
+): void {
+  const decision = shouldChangePitcher(
+    context.pitchingState.current,
+    context.inning,
+    outs,
+    context.defense,
+    context.awayLine,
+    context.homeLine,
+  );
+
+  if (!decision.shouldChange) {
+    return;
+  }
+
+  const nextPitcher = chooseReliever(context.pitchingState, decision.preferCloser);
+
+  if (!nextPitcher) {
+    return;
+  }
+
+  halfEvents.push(
+    changePitcher(
+      context.pitchingState,
+      nextPitcher,
+      context.inning,
+      context.half,
+      outs,
+      bases,
+      context.awayLine,
+      context.homeLine,
+      decision.reason,
+    ),
+  );
 }
 
 function getLineupPlayer(team: Team, index: number): Player {
@@ -148,18 +469,20 @@ function chooseBallInPlayOutcome(
   batter: Player,
   pitcher: Player,
   rng: Rng,
+  fatigue = 0,
 ): Exclude<PlateAppearanceResult, "walk" | "strikeout"> {
   const hit = clamp(
     0.29 +
       (batter.contact - pitcher.stuff) * 0.0015 +
-      (batter.power - pitcher.movement) * 0.0007,
+      (batter.power - pitcher.movement) * 0.0007 +
+      fatigue * 0.035,
     0.18,
-    0.43,
+    0.48,
   );
 
   if (rng.chance(hit)) {
     const xbh = clamp(0.2 + (batter.power - pitcher.movement) * 0.0032, 0.07, 0.46);
-    const homerShare = clamp(0.065 + (batter.power - pitcher.movement) * 0.0016, 0.012, 0.2);
+    const homerShare = clamp(0.065 + (batter.power - pitcher.movement) * 0.0016 + fatigue * 0.015, 0.012, 0.22);
     const tripleShare = clamp(0.016 + (batter.speed - 60) * 0.0004, 0.004, 0.04);
     const doubleShare = clamp(xbh - homerShare - tripleShare, 0.055, 0.27);
     const hitRoll = rng.next();
@@ -441,13 +764,14 @@ function choosePitchResult(
   balls: number,
   strikes: number,
   rng: Rng,
+  fatigue = 0,
 ): PitchResult {
-  const ballChance = clamp(0.36 + (batter.eye - pitcher.control) * 0.0022, 0.22, 0.52);
-  const whiffChance = clamp(0.12 + (pitcher.stuff - batter.contact) * 0.0024, 0.04, 0.28);
+  const ballChance = clamp(0.36 + (batter.eye - pitcher.control) * 0.0022 + fatigue * 0.045, 0.22, 0.58);
+  const whiffChance = clamp(0.12 + (pitcher.stuff - batter.contact) * 0.0024 - fatigue * 0.035, 0.035, 0.28);
   const inPlayChance = clamp(
-    0.19 + (batter.contact - pitcher.stuff) * 0.0014 + (balls - strikes) * 0.018,
+    0.19 + (batter.contact - pitcher.stuff) * 0.0014 + (balls - strikes) * 0.018 + fatigue * 0.025,
     0.08,
-    0.34,
+    0.38,
   );
   const calledStrikeChance = clamp(
     0.18 + (pitcher.control - batter.eye) * 0.0015,
@@ -548,8 +872,13 @@ function simulateHalfInning(context: HalfContext): number {
   });
 
   while (outs < 3) {
+    maybeChangePitcher(context, outs, bases, halfEvents);
+
     const batter = getLineupPlayer(context.offense, context.nextBatterIndex);
     const batterStats = context.batterStats.get(batter.id);
+    const pitcherAppearance = context.pitchingState.current;
+    const pitcher = pitcherAppearance.pitcher;
+    const pitcherStats = pitcherAppearance.stats;
 
     if (!batterStats) {
       throw new Error(`Missing batter stats for ${batter.id}`);
@@ -565,31 +894,38 @@ function simulateHalfInning(context: HalfContext): number {
     const pendingPitchEvents: GameEvent[] = [];
 
     while (!result) {
+      const fatigue = fatigueLevel(pitcherAppearance);
       const ballsBefore = balls;
       const strikesBefore = strikes;
-      let pitchResult = choosePitchResult(batter, context.pitcher, balls, strikes, context.rng);
+      let pitchResult = choosePitchResult(batter, pitcher, balls, strikes, context.rng, fatigue);
+      pitcherAppearance.pitches += 1;
+      pitcherStats.pitches += 1;
 
       if (pitchResult === "ball") {
         balls += 1;
+        pitcherStats.balls += 1;
         if (balls >= 4) {
           result = "walk";
         }
       } else if (pitchResult === "calledStrike" || pitchResult === "swingingStrike") {
+        pitcherStats.strikes += 1;
         strikes += 1;
         if (strikes >= 3) {
           result = "strikeout";
         }
       } else if (pitchResult === "foul") {
+        pitcherStats.strikes += 1;
         if (strikes < 2) {
           strikes += 1;
         }
       } else {
-        result = chooseBallInPlayOutcome(batter, context.pitcher, context.rng);
+        pitcherStats.strikes += 1;
+        result = chooseBallInPlayOutcome(batter, pitcher, context.rng, fatigue);
       }
 
       if (!result && pitchNumber >= 10) {
         pitchResult = "ballInPlay";
-        result = chooseBallInPlayOutcome(batter, context.pitcher, context.rng);
+        result = chooseBallInPlayOutcome(batter, pitcher, context.rng, fatigue);
       }
 
       pendingPitchEvents.push({
@@ -601,8 +937,8 @@ function simulateHalfInning(context: HalfContext): number {
         pitchingTeamId: context.defense.id,
         batterId: batter.id,
         batterName: batter.name,
-        pitcherId: context.pitcher.id,
-        pitcherName: context.pitcher.name,
+        pitcherId: pitcher.id,
+        pitcherName: pitcher.name,
         pitchNumberInPlateAppearance: pitchNumber,
         ballsBefore,
         strikesBefore,
@@ -610,7 +946,7 @@ function simulateHalfInning(context: HalfContext): number {
         strikesAfter: strikes,
         result: pitchResult,
         plateAppearanceResult: result ?? undefined,
-        description: `${batter.name} 面對 ${context.pitcher.name}，${pitchDescription(
+        description: `${batter.name} 面對 ${pitcher.name}，${pitchDescription(
           pitchNumber,
           pitchResult,
           balls,
@@ -636,7 +972,7 @@ function simulateHalfInning(context: HalfContext): number {
 
     if (outResults.includes(result)) {
       outs += 1;
-      context.pitcherStats.outsPitched += 1;
+      pitcherStats.outsPitched += 1;
     } else {
       bases = advancement.bases;
     }
@@ -649,9 +985,16 @@ function simulateHalfInning(context: HalfContext): number {
     updateStatsForPlateAppearance(
       result,
       batterStats,
-      context.pitcherStats,
+      pitcherStats,
       runsScored,
     );
+
+    pitcherAppearance.battersFaced += 1;
+    pitcherAppearance.runsAllowedThisAppearance += runsScored;
+
+    if (hitResults.includes(result) || result === "walk") {
+      pitcherAppearance.baserunnersThisAppearance += 1;
+    }
 
     if (hitResults.includes(result)) {
       scoringLine.hits += 1;
@@ -665,7 +1008,7 @@ function simulateHalfInning(context: HalfContext): number {
       finalPitch.basesAfter = basesAfterResult;
       finalPitch.outsAfter = outs;
       finalPitch.scoreAfter = sameScore(score);
-      finalPitch.description = `${batter.name} 面對 ${context.pitcher.name}，${pitchDescription(
+      finalPitch.description = `${batter.name} 面對 ${pitcher.name}，${pitchDescription(
         finalPitch.pitchNumberInPlateAppearance,
         finalPitch.result,
         finalPitch.ballsAfter,
@@ -685,8 +1028,8 @@ function simulateHalfInning(context: HalfContext): number {
       pitchingTeamId: context.defense.id,
       batterId: batter.id,
       batterName: batter.name,
-      pitcherId: context.pitcher.id,
-      pitcherName: context.pitcher.name,
+      pitcherId: pitcher.id,
+      pitcherName: pitcher.name,
       result,
       runsScored,
       description: `${batter.name}${resultText(result, runsScored)}，${runsText(runsScored)}`,
@@ -743,12 +1086,12 @@ function simulateHalfInning(context: HalfContext): number {
       offenseTeamId: context.offense.id,
       defenseTeamId: context.defense.id,
       batterId: batter.id,
-      pitcherId: context.pitcher.id,
+      pitcherId: pitcher.id,
       result,
       runsScored,
       awayScore: score.away,
       homeScore: score.home,
-      text: `${inningLabel(context.inning, context.half)}，${context.offense.name}進攻。${batter.name}面對投手${context.pitcher.name}，${resultText(
+      text: `${inningLabel(context.inning, context.half)}，${context.offense.name}進攻。${batter.name}面對投手${pitcher.name}，${resultText(
         result,
         runsScored,
       )}，${runsText(runsScored)}。目前比分：${context.awayLine.teamName} ${score.away}：${score.home} ${
@@ -807,6 +1150,78 @@ function createLine(team: Team): TeamGameLine {
   };
 }
 
+function resetDecisions(state: PitchingTeamState): void {
+  for (const appearance of state.appearances) {
+    appearance.stats.decision = "ND";
+  }
+}
+
+function chooseWinningAppearance(state: PitchingTeamState): PitchingAppearanceState {
+  const starter = state.appearances[0];
+
+  if (starter?.pitcher.position === "SP" && starter.stats.outsPitched >= 15 && (starter.leftWithLead ?? starter.enteredWithLead) > 0) {
+    return starter;
+  }
+
+  return [...state.appearances].sort((first, second) => second.stats.outsPitched - first.stats.outsPitched)[0];
+}
+
+function chooseLosingAppearance(state: PitchingTeamState): PitchingAppearanceState {
+  return [...state.appearances].sort((first, second) => {
+    if (second.stats.R !== first.stats.R) {
+      return second.stats.R - first.stats.R;
+    }
+
+    return second.stats.outsPitched - first.stats.outsPitched;
+  })[0];
+}
+
+function applyPitchingDecisions(
+  awayState: PitchingTeamState,
+  homeState: PitchingTeamState,
+  awayLine: TeamGameLine,
+  homeLine: TeamGameLine,
+): void {
+  resetDecisions(awayState);
+  resetDecisions(homeState);
+
+  if (awayLine.runs === homeLine.runs) {
+    return;
+  }
+
+  const winningState = awayLine.runs > homeLine.runs ? awayState : homeState;
+  const losingState = awayLine.runs > homeLine.runs ? homeState : awayState;
+  const winningAppearance = chooseWinningAppearance(winningState);
+  const losingAppearance = chooseLosingAppearance(losingState);
+  const finalAppearance = winningState.appearances[winningState.appearances.length - 1];
+
+  winningAppearance.stats.decision = "W";
+  losingAppearance.stats.decision = "L";
+
+  if (
+    finalAppearance &&
+    finalAppearance !== winningAppearance &&
+    finalAppearance.enteredInSaveSituation &&
+    finalAppearance.enteredWithLead >= 1 &&
+    finalAppearance.enteredWithLead <= 3
+  ) {
+    finalAppearance.stats.decision = "SV";
+  }
+
+  for (const appearance of winningState.appearances) {
+    if (
+      appearance !== winningAppearance &&
+      appearance !== finalAppearance &&
+      appearance.stats.outsPitched > 0 &&
+      appearance.enteredWithLead >= 1 &&
+      appearance.enteredWithLead <= 3 &&
+      (appearance.leftWithLead ?? appearance.enteredWithLead) > 0
+    ) {
+      appearance.stats.decision = "HLD";
+    }
+  }
+}
+
 function lineupIdentity(player: Player, team: Team): LineupPlayerIdentity {
   return {
     playerId: player.id,
@@ -850,8 +1265,8 @@ export function simulateGame(awayTeam: Team, homeTeam: Team, seed: number): Game
   const homePitcher = getStarter(homeTeam);
   const awayBattingStats = createBatterStats(awayTeam);
   const homeBattingStats = createBatterStats(homeTeam);
-  const awayPitchingStats = createPitcherStats(awayTeam, awayPitcher);
-  const homePitchingStats = createPitcherStats(homeTeam, homePitcher);
+  const awayPitchingState = createPitchingState(awayTeam, awayPitcher, 1, "bottom", awayLine, homeLine);
+  const homePitchingState = createPitchingState(homeTeam, homePitcher, 1, "top", awayLine, homeLine);
   const awayBatterMap = new Map(awayBattingStats.map((stats) => [stats.playerId, stats]));
   const homeBatterMap = new Map(homeBattingStats.map((stats) => [stats.playerId, stats]));
   const playByPlay: PlayLog[] = [];
@@ -870,9 +1285,8 @@ export function simulateGame(awayTeam: Team, homeTeam: Team, seed: number): Game
       half: "top",
       offense: awayTeam,
       defense: homeTeam,
-      pitcher: homePitcher,
+      pitchingState: homePitchingState,
       batterStats: awayBatterMap,
-      pitcherStats: homePitchingStats[0],
       rng,
       nextBatterIndex: awayBatterIndex,
       awayLine,
@@ -891,9 +1305,8 @@ export function simulateGame(awayTeam: Team, homeTeam: Team, seed: number): Game
       half: "bottom",
       offense: homeTeam,
       defense: awayTeam,
-      pitcher: awayPitcher,
+      pitchingState: awayPitchingState,
       batterStats: homeBatterMap,
-      pitcherStats: awayPitchingStats[0],
       rng,
       nextBatterIndex: homeBatterIndex,
       awayLine,
@@ -917,6 +1330,9 @@ export function simulateGame(awayTeam: Team, homeTeam: Team, seed: number): Game
     [awayTeam.id]: awayBattingStats,
     [homeTeam.id]: homeBattingStats,
   };
+  applyPitchingDecisions(awayPitchingState, homePitchingState, awayLine, homeLine);
+  const awayPitchingStats = awayPitchingState.appearances.map((appearance) => appearance.stats);
+  const homePitchingStats = homePitchingState.appearances.map((appearance) => appearance.stats);
   const pitchingStats = {
     [awayTeam.id]: awayPitchingStats,
     [homeTeam.id]: homePitchingStats,

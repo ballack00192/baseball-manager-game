@@ -3,7 +3,6 @@ import type {
   GameResult,
   League,
   LineupPlayerIdentity,
-  PitchingDecision,
   PlayerBaserunningGameStats,
   PlayerBattingGameStats,
   PlayerPitchingGameStats,
@@ -209,6 +208,8 @@ export function applyGameRecordToSeasonStats(league: League, record: PlayedGameR
     seasonStats.W += gameStats.W;
     seasonStats.L += gameStats.L;
     seasonStats.ND += gameStats.ND;
+    seasonStats.SV = (seasonStats.SV ?? 0) + gameStats.SV;
+    seasonStats.HLD = (seasonStats.HLD ?? 0) + gameStats.HLD;
     seasonStats.outsPitched += gameStats.outsPitched;
     seasonStats.pitches += gameStats.pitches;
     seasonStats.strikes += gameStats.strikes;
@@ -375,6 +376,8 @@ function getPitchingRow(
     W: 0,
     L: 0,
     ND: 0,
+    SV: 0,
+    HLD: 0,
     outsPitched: 0,
     pitches: 0,
     strikes: 0,
@@ -402,30 +405,22 @@ function applyBattingRates(row: PlayerBattingGameStats): void {
 function applyPitchingRatesAndDecision(row: PlayerPitchingGameStats, result: GameResult): void {
   row.ERA = earnedRunAverage(row.ER, row.outsPitched);
   row.WHIP = whip(row.BB, row.H, row.outsPitched);
+  const resultRow = result.pitchingStats[row.teamId]?.find((stats) => stats.playerId === row.playerId);
+  const decision = resultRow?.decision ?? "ND";
 
-  if (!row.isStarter) {
-    row.decision = "ND";
-    return;
-  }
-
-  const decision = starterDecision(row.teamId, result);
   row.decision = decision;
 
   if (decision === "W") {
     row.W = 1;
   } else if (decision === "L") {
     row.L = 1;
+  } else if (decision === "SV") {
+    row.SV = 1;
+  } else if (decision === "HLD") {
+    row.HLD = 1;
   } else {
     row.ND = 1;
   }
-}
-
-function starterDecision(teamId: string, result: GameResult): PitchingDecision {
-  if (result.isTie) {
-    return "ND";
-  }
-
-  return result.winnerTeamId === teamId ? "W" : "L";
 }
 
 function createSeasonBattingStats(gameStats: PlayerBattingGameStats): PlayerSeasonBattingStats {
@@ -460,6 +455,8 @@ function createSeasonPitchingStats(gameStats: PlayerPitchingGameStats): PlayerSe
     W: 0,
     L: 0,
     ND: 0,
+    SV: 0,
+    HLD: 0,
     outsPitched: 0,
     pitches: 0,
     strikes: 0,

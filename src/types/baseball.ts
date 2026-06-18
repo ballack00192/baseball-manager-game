@@ -53,7 +53,16 @@ export type GameEventType =
   | "runScored"
   | "inningStart"
   | "inningEnd"
-  | "scoreUpdate";
+  | "scoreUpdate"
+  | "pitchingChange";
+
+export type PitchingChangeReason =
+  | "fatigue"
+  | "roughOuting"
+  | "bullpen"
+  | "saveSituation"
+  | "extraInning"
+  | "emergency";
 
 export interface Player {
   id: string;
@@ -187,6 +196,9 @@ export interface PitcherGameStats {
   playerId: string;
   playerName: string;
   teamId: string;
+  pitches: number;
+  strikes: number;
+  balls: number;
   outsPitched: number;
   H: number;
   R: number;
@@ -194,6 +206,7 @@ export interface PitcherGameStats {
   BB: number;
   SO: number;
   HR: number;
+  decision: PitchingDecision;
 }
 
 export interface TeamGameLine {
@@ -244,6 +257,8 @@ export interface PlayerPitchingGameStats {
   W: number;
   L: number;
   ND: number;
+  SV: number;
+  HLD: number;
   outsPitched: number;
   pitches: number;
   strikes: number;
@@ -299,6 +314,8 @@ export interface PlayerSeasonPitchingStats {
   W: number;
   L: number;
   ND: number;
+  SV: number;
+  HLD: number;
   outsPitched: number;
   pitches: number;
   strikes: number;
@@ -453,11 +470,22 @@ export interface InningMarkerEvent extends GameEventBase {
   type: "inningStart" | "inningEnd" | "scoreUpdate";
 }
 
+export interface PitchingChangeEvent extends GameEventBase {
+  type: "pitchingChange";
+  defensiveTeamId: string;
+  fromPitcherId: string;
+  fromPitcherName: string;
+  toPitcherId: string;
+  toPitcherName: string;
+  reason: PitchingChangeReason;
+}
+
 export type GameEvent =
   | PitchEvent
   | PlateAppearanceResultEvent
   | RunScoredEvent
-  | InningMarkerEvent;
+  | InningMarkerEvent
+  | PitchingChangeEvent;
 
 export interface HalfInning {
   inningNumber: number;

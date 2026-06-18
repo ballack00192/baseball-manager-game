@@ -45,6 +45,16 @@ export function loadOrCreateLeague(): League {
 
 function migrateLeague(league: League): League {
   const teams = league.teams.map((team) => migrateTeam(team));
+  const pitchingStats = Object.fromEntries(
+    Object.entries(league.playerSeasonStats?.pitching ?? {}).map(([playerId, stats]) => [
+      playerId,
+      {
+        ...stats,
+        SV: stats.SV ?? 0,
+        HLD: stats.HLD ?? 0,
+      },
+    ]),
+  );
 
   return {
     ...league,
@@ -52,7 +62,7 @@ function migrateLeague(league: League): League {
     gameRecords: league.gameRecords ?? [],
     playerSeasonStats: {
       batting: league.playerSeasonStats?.batting ?? {},
-      pitching: league.playerSeasonStats?.pitching ?? {},
+      pitching: pitchingStats,
     },
     minorLeagueSeasonStats: {
       batting: league.minorLeagueSeasonStats?.batting ?? {},

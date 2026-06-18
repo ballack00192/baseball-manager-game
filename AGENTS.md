@@ -93,7 +93,10 @@
 - 關閉升降建議只可存在 UI state，不得寫入 `League` 或污染 localStorage。
 - 升降建議不得推薦二軍表現低於最低門檻的球員；年輕高潛力只能作為加分，不能單獨成為升級推薦理由。
 - AI 自動升降不得動玩家球隊，且必須使用既有 roster 驗證與冷卻規則。
-- 本投手階段不得實作比賽中換投、多投手 `GameResult`、HLD / SV 或疲勞。
+- Game engine 必須支援多投手登板，`pitchingChange` event 必須遵守 no-spoiler 與 visibleEvents 揭露流程。
+- Live stats 不可提前顯示未登板投手；投手逐場與賽季統計必須支援多投手。
+- HLD / SV 目前為簡化遊戲規則，不追求完整官方規則。
+- 本階段不得實作賽季疲勞、休息天數或玩家手動換投。
 - 本階段不用做舊存檔 roster migration，除非之後另行要求。
 
 ## 文件同步

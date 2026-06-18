@@ -29,6 +29,9 @@ export function createPitcherStats(team: Team, pitcher: Player): PitcherGameStat
       playerId: pitcher.id,
       playerName: pitcher.name,
       teamId: team.id,
+      pitches: 0,
+      strikes: 0,
+      balls: 0,
       outsPitched: 0,
       H: 0,
       R: 0,
@@ -36,6 +39,7 @@ export function createPitcherStats(team: Team, pitcher: Player): PitcherGameStat
       BB: 0,
       SO: 0,
       HR: 0,
+      decision: "ND",
     },
   ];
 }
