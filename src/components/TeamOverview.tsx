@@ -276,6 +276,8 @@ function StartingRotationPanel({
   onMovePitcher: (playerId: string, direction: "up" | "down") => void;
   team: Team;
 }) {
+  const normalizedRotationIndex =
+    team.startingRotation.length === 0 ? 0 : (team.rotationIndex ?? 0) % team.startingRotation.length;
   const rows = team.startingRotation.map((playerId, index) => {
     const pitcher = team.players.find((player) => player.id === playerId);
     const fatigue = league.pitcherFatigue[playerId] ?? {
@@ -290,6 +292,7 @@ function StartingRotationPanel({
       pitcher,
       fatigue,
       index,
+      isNextStarter: index === normalizedRotationIndex && team.startingRotation.length > 0,
     };
   });
 
@@ -300,10 +303,14 @@ function StartingRotationPanel({
         <span>所有一軍 SP 都會自動列入輪值</span>
       </div>
       <div className="rotation-list">
-        {rows.map(({ pitcher, fatigue, index }) => (
-          <div className="rotation-row" key={`${pitcher?.id ?? "missing"}-${index}`}>
+        {rows.map(({ pitcher, fatigue, index, isNextStarter }) => (
+          <div
+            className={`rotation-row${isNextStarter ? " next-starter-row" : ""}`}
+            key={`${pitcher?.id ?? "missing"}-${index}`}
+          >
             <strong>SP{index + 1}</strong>
             <span>{pitcher?.name ?? "未知投手"}</span>
+            <span>{isNextStarter ? <span className="next-starter-badge">下一場先發</span> : "—"}</span>
             <span>{getPitcherFatigueLabel(fatigue)}</span>
             <span>最近 {fatigue.pitchesLastGame} 球</span>
             <span>連投 {fatigue.consecutiveGames}</span>

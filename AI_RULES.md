@@ -88,17 +88,18 @@
 29. 投手角色語意為 SP 先發、RP 中繼、CP 終結者；不得從 RP / CP 任意選第一任投手。
 30. `startingRotation` 是選先發投手的唯一來源，且只能包含一軍 SP。
 31. 不得限制 `startingRotation` 為固定 5 人；所有一軍 SP 都必須在 `startingRotation`，且不得包含 RP / CP / 二軍投手。
-32. 修正先發輪值 UI 或 helper 時，不得改 gameEngine、pitchingDecisions、no-spoiler 或 pendingLeague 保存流程。
-33. 不得回到單一投手完投假設；GameResult、逐場與賽季統計必須支援多投手。
-34. CP 只能在簡化救援情境優先登板，不得在平手、落後或大幅領先時為了救援點亂上。
-35. `pitchingChange` event 不得破壞 visibleEvents 揭露流程，未播放到事件前不得顯示新投手已登板。
-36. 本階段投手疲勞是賽季狀態，不是球員原始能力；疲勞只能作為比賽計算 penalty，不得直接改 Player 的 stuff/control/movement/stamina。
-37. 再見勝時，勝投通常給主隊最後半局前實際投球的 pitcher of record；敗投應給超前分的 responsiblePitcher。
-38. 繼承跑者的 responsiblePitcher 不得在換投或跑者推進時遺失，否則會造成敗投與失分歸屬錯誤。
-39. 修正投手 DEC 不得改 no-spoiler、`eventCursor`、`visibleEvents` 或 pendingLeague 保存流程。
-40. 重新播放同一場不得重複累積 pitcher fatigue；fatigue 只能隨 pendingLeague 在播放完成後保存。
-41. 不得為疲勞功能改勝敗投 / HLD / SV 主判定或 responsiblePitcher 邏輯。
-42. 本階段不做傷病、完整休息天數限制、跳過疲勞先發、牛棚排序 UI 或玩家手動換投。
+32. 不得讓 `rotationIndex` 指向非一軍 SP；角色轉換與一二軍交換後必須合理修正下一場先發。
+33. 修正先發輪值 UI 或 helper 時，不得改 gameEngine、pitchingDecisions、no-spoiler 或 pendingLeague 保存流程。
+34. 不得回到單一投手完投假設；GameResult、逐場與賽季統計必須支援多投手。
+35. CP 只能在簡化救援情境優先登板，不得在平手、落後或大幅領先時為了救援點亂上。
+36. `pitchingChange` event 不得破壞 visibleEvents 揭露流程，未播放到事件前不得顯示新投手已登板。
+37. 本階段投手疲勞是賽季狀態，不是球員原始能力；疲勞只能作為比賽計算 penalty，不得直接改 Player 的 stuff/control/movement/stamina。
+38. 再見勝時，勝投通常給主隊最後半局前實際投球的 pitcher of record；敗投應給超前分的 responsiblePitcher。
+39. 繼承跑者的 responsiblePitcher 不得在換投或跑者推進時遺失，否則會造成敗投與失分歸屬錯誤。
+40. 修正投手 DEC 不得改 no-spoiler、`eventCursor`、`visibleEvents` 或 pendingLeague 保存流程。
+41. 重新播放同一場不得重複累積 pitcher fatigue；fatigue 只能隨 pendingLeague 在播放完成後保存。
+42. 不得為疲勞功能改勝敗投 / HLD / SV 主判定或 responsiblePitcher 邏輯。
+43. 本階段不做傷病、完整休息天數限制、跳過疲勞先發、牛棚排序 UI 或玩家手動換投。
 
 ## MVP 範圍
 

@@ -81,6 +81,8 @@
 - `Player.position` 不得包含 DH；DH 只能存在於 `LineupSlot`。
 - `PitcherPosition` 包含 SP / RP / CP，第一任投手必須來自 `startingRotation` 中的一軍 SP。
 - 所有一軍 SP 必須全部出現在 `startingRotation`，且 `startingRotation` 不得固定最多 5 人、不得包含 RP / CP / 二軍投手或重複 playerId。
+- `rotationIndex` 代表下一場先發；重建 `startingRotation` 時，若原下一場先發仍合法，必須保留同一位投手作為下一場先發。
+- 如果原下一場先發被移出 rotation，`rotationIndex` 應接到原輪值順序的下一位合法 SP，不得重設為第一位。
 - `Team.lineup` 使用 `LineupEntry[]`，不是單純 player id 字串陣列。
 - 非 DH lineup slot 必須檢查球員真實守位合法性，DH slot 可由任何一軍野手擔任。
 - 比賽邏輯不得使用二軍球員，`GameResult.lineups` 不得包含二軍球員。

@@ -139,6 +139,28 @@ export function buildStartingRotation(team: Team): string[] {
   return [...retainedRotation, ...supplementalStarters];
 }
 
+export function resolveNextRotationIndex(previousTeam: Team, nextRotation: string[]): number {
+  if (nextRotation.length === 0) {
+    return 0;
+  }
+
+  const previousRotation = previousTeam.startingRotation ?? [];
+
+  if (previousRotation.length === 0) {
+    return 0;
+  }
+
+  const previousRotationIndex = (previousTeam.rotationIndex ?? 0) % previousRotation.length;
+  const previousNextStarterId = previousRotation[previousRotationIndex];
+  const retainedStarterIndex = nextRotation.indexOf(previousNextStarterId);
+
+  if (retainedStarterIndex >= 0) {
+    return retainedStarterIndex;
+  }
+
+  return previousRotationIndex % nextRotation.length;
+}
+
 export function validatePitcherRoles(team: Team): string | null {
   const majorPitchers = getMajorPitchers(team);
   const majorStartingPitchers = getMajorStartingPitchers(team);
@@ -302,25 +324,13 @@ export function buildDefaultLineup(players: Player[]): LineupEntry[] {
 }
 
 export function rebuildLineupAndPitchers(team: Team): Team {
-  const currentNextStarterId =
-    team.startingRotation && team.startingRotation.length > 0
-      ? team.startingRotation[(team.rotationIndex ?? 0) % team.startingRotation.length]
-      : null;
   const nextTeam = {
     ...team,
     lineup: buildDefaultLineup(team.players),
     pitchers: getMajorPitchers(team).map((player) => player.id),
   };
   const startingRotation = buildStartingRotation(nextTeam);
-  const retainedStarterIndex = currentNextStarterId
-    ? startingRotation.indexOf(currentNextStarterId)
-    : -1;
-  const rotationIndex =
-    startingRotation.length === 0
-      ? 0
-      : retainedStarterIndex >= 0
-        ? retainedStarterIndex
-        : (nextTeam.rotationIndex ?? 0) % startingRotation.length;
+  const rotationIndex = resolveNextRotationIndex(team, startingRotation);
 
   return {
     ...nextTeam,
@@ -394,17 +404,7 @@ export function updateStartingRotationOrder(
     return { team: null, error: "先發輪值缺少一軍先發投手" };
   }
 
-  const currentNextStarterId =
-    team.startingRotation.length > 0
-      ? team.startingRotation[(team.rotationIndex ?? 0) % team.startingRotation.length]
-      : null;
-  const retainedStarterIndex = currentNextStarterId ? nextRotation.indexOf(currentNextStarterId) : -1;
-  const rotationIndex =
-    nextRotation.length === 0
-      ? 0
-      : retainedStarterIndex >= 0
-        ? retainedStarterIndex
-        : (team.rotationIndex ?? 0) % nextRotation.length;
+  const rotationIndex = resolveNextRotationIndex(team, nextRotation);
   const nextTeam = {
     ...team,
     startingRotation: nextRotation,
