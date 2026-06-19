@@ -85,6 +85,7 @@ export function PlayerTable({
 
       <h3>一軍野手</h3>
       <BatterTable
+        scrollClassName="major-table-scroll"
         players={majorBatters}
         battingStats={battingStats}
         renderAction={(player) =>
@@ -101,6 +102,7 @@ export function PlayerTable({
 
       <h3>一軍投手</h3>
       <PitcherTable
+        scrollClassName="major-table-scroll"
         pitchingStats={pitchingStats}
         players={majorPitchers}
         onPitcherRoleChange={onPitcherRoleChange}
@@ -120,6 +122,7 @@ export function PlayerTable({
       <h3>二軍野手</h3>
       <p className="minor-stats-note">二軍成績為簡化累積數據。</p>
       <BatterTable
+        scrollClassName="minor-table-scroll"
         players={minorBatters}
         battingStats={minorBattingStats}
         renderAction={(player) => (
@@ -135,6 +138,7 @@ export function PlayerTable({
 
       <h3>二軍投手</h3>
       <PitcherTable
+        scrollClassName="minor-table-scroll"
         pitchingStats={minorPitchingStats}
         players={minorPitchers}
         onPitcherRoleChange={onPitcherRoleChange}
@@ -184,13 +188,15 @@ function BatterTable({
   players,
   battingStats,
   renderAction,
+  scrollClassName,
 }: {
   players: Player[];
   battingStats: Record<string, BattingRateStats>;
   renderAction: (player: Player) => ReactNode;
+  scrollClassName: string;
 }) {
   return (
-      <div className="table-wrap">
+      <div className={`table-wrap player-table-scroll ${scrollClassName}`}>
         <table className="player-stats-table">
           <thead>
             <tr>
@@ -248,6 +254,7 @@ function PitcherTable({
   pitcherFatigue,
   onPitcherRoleChange,
   renderAction,
+  scrollClassName,
   showPitchingRecord = true,
 }: {
   players: Player[];
@@ -255,10 +262,11 @@ function PitcherTable({
   pitcherFatigue: Record<string, PitcherFatigueState>;
   onPitcherRoleChange: (playerId: string, position: PitcherPosition) => void;
   renderAction: (player: Player) => ReactNode;
+  scrollClassName: string;
   showPitchingRecord?: boolean;
 }) {
   return (
-      <div className="table-wrap">
+      <div className={`table-wrap player-table-scroll ${scrollClassName}`}>
         <table className="player-stats-table">
           <thead>
             <tr>

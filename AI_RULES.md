@@ -67,35 +67,36 @@
 8. 不得為了 UI 顯示另行改動核心 game logic、播放邏輯或保存邏輯。
 9. UI 顯示成績時必須區分能力值與實績；能力值可放 tooltip 或詳情，不得冒充賽季成績。
 10. 沒有真實守備資料時守備率應顯示 `—`，不得用假數據或 `defense` 能力值代替。
-11. 不得為了球隊總覽 UI 修改 game engine。
-12. 比賽只允許使用一軍球員，不得讓二軍球員進入 `GameResult` 或 lineups。
-13. 一二軍交換必須檢查冷卻，不得讓冷卻中球員被升降。
-14. 一二軍交換不得破壞一軍人數、二軍人數或打線合法性。
-15. 不得為了升降冷卻修改 no-spoiler 或比賽結果保存流程。
-16. 一軍與二軍成績必須分開保存，`playerSeasonStats` 不得混入二軍成績，`minorLeagueSeasonStats` 不得冒充一軍成績。
-17. 二軍成績是簡化模擬，不得顯示成完整二軍比賽結果、二軍戰報或二軍 Box Score。
-18. 不得為了二軍成績修改 no-spoiler、一軍 `GameResult` 或一軍 play-by-play。
-19. 第四階段包含二軍成長、玩家升降建議與 AI 自動升降；二軍成長不得套用到一軍球員。
-20. 玩家球隊不可自動升降，升降建議只能引導既有手動交換流程。
-21. AI 球隊可自動升降，但不得動玩家球隊，且不得影響已經產生的當場 `GameResult`。
-22. 不得讓成長或 AI 升降破壞 no-spoiler / pendingLeague 保存流程。
-23. DH 不是球員守備位置，不得產生 `position === "DH"` 的 Player；DH 只能作為 lineup slot。
-24. 升降建議必須先通過二軍表現門檻，守位相容必須依 lineup slot 與 `player.position` 判斷。
-25. 不得讓 DH 概念破壞守位判斷，也不得為了本次修正改 no-spoiler 或 GameResult 揭露流程。
-26. 升降建議卡片的確認交換是玩家明確操作，不是自動升降；關閉建議只影響 UI，不得改 `rosterStatus`。
-27. 不得為了升降建議 UI 修正改 no-spoiler、`GameResult` 或 pendingLeague 流程。
-28. 投手角色語意為 SP 先發、RP 中繼、CP 終結者；不得從 RP / CP 任意選第一任投手。
-29. `startingRotation` 是選先發投手的唯一來源，且只能包含一軍 SP。
-30. 不得回到單一投手完投假設；GameResult、逐場與賽季統計必須支援多投手。
-31. CP 只能在簡化救援情境優先登板，不得在平手、落後或大幅領先時為了救援點亂上。
-32. `pitchingChange` event 不得破壞 visibleEvents 揭露流程，未播放到事件前不得顯示新投手已登板。
-33. 本階段投手疲勞是賽季狀態，不是球員原始能力；疲勞只能作為比賽計算 penalty，不得直接改 Player 的 stuff/control/movement/stamina。
-34. 再見勝時，勝投通常給主隊最後半局前實際投球的 pitcher of record；敗投應給超前分的 responsiblePitcher。
-35. 繼承跑者的 responsiblePitcher 不得在換投或跑者推進時遺失，否則會造成敗投與失分歸屬錯誤。
-36. 修正投手 DEC 不得改 no-spoiler、`eventCursor`、`visibleEvents` 或 pendingLeague 保存流程。
-37. 重新播放同一場不得重複累積 pitcher fatigue；fatigue 只能隨 pendingLeague 在播放完成後保存。
-38. 不得為疲勞功能改勝敗投 / HLD / SV 主判定或 responsiblePitcher 邏輯。
-39. 本階段不做傷病、完整休息天數限制、跳過疲勞先發、牛棚排序 UI 或玩家手動換投。
+11. 不得為了球隊總覽 UI 修改 game engine、球員資料、投手疲勞、升降、比賽或保存流程。
+12. 球員列表的一軍野手、一軍投手、二軍野手、二軍投手應保有各自獨立 scroll container。
+13. 比賽只允許使用一軍球員，不得讓二軍球員進入 `GameResult` 或 lineups。
+14. 一二軍交換必須檢查冷卻，不得讓冷卻中球員被升降。
+15. 一二軍交換不得破壞一軍人數、二軍人數或打線合法性。
+16. 不得為了升降冷卻修改 no-spoiler 或比賽結果保存流程。
+17. 一軍與二軍成績必須分開保存，`playerSeasonStats` 不得混入二軍成績，`minorLeagueSeasonStats` 不得冒充一軍成績。
+18. 二軍成績是簡化模擬，不得顯示成完整二軍比賽結果、二軍戰報或二軍 Box Score。
+19. 不得為了二軍成績修改 no-spoiler、一軍 `GameResult` 或一軍 play-by-play。
+20. 第四階段包含二軍成長、玩家升降建議與 AI 自動升降；二軍成長不得套用到一軍球員。
+21. 玩家球隊不可自動升降，升降建議只能引導既有手動交換流程。
+22. AI 球隊可自動升降，但不得動玩家球隊，且不得影響已經產生的當場 `GameResult`。
+23. 不得讓成長或 AI 升降破壞 no-spoiler / pendingLeague 保存流程。
+24. DH 不是球員守備位置，不得產生 `position === "DH"` 的 Player；DH 只能作為 lineup slot。
+25. 升降建議必須先通過二軍表現門檻，守位相容必須依 lineup slot 與 `player.position` 判斷。
+26. 不得讓 DH 概念破壞守位判斷，也不得為了本次修正改 no-spoiler 或 GameResult 揭露流程。
+27. 升降建議卡片的確認交換是玩家明確操作，不是自動升降；關閉建議只影響 UI，不得改 `rosterStatus`。
+28. 不得為了升降建議 UI 修正改 no-spoiler、`GameResult` 或 pendingLeague 流程。
+29. 投手角色語意為 SP 先發、RP 中繼、CP 終結者；不得從 RP / CP 任意選第一任投手。
+30. `startingRotation` 是選先發投手的唯一來源，且只能包含一軍 SP。
+31. 不得回到單一投手完投假設；GameResult、逐場與賽季統計必須支援多投手。
+32. CP 只能在簡化救援情境優先登板，不得在平手、落後或大幅領先時為了救援點亂上。
+33. `pitchingChange` event 不得破壞 visibleEvents 揭露流程，未播放到事件前不得顯示新投手已登板。
+34. 本階段投手疲勞是賽季狀態，不是球員原始能力；疲勞只能作為比賽計算 penalty，不得直接改 Player 的 stuff/control/movement/stamina。
+35. 再見勝時，勝投通常給主隊最後半局前實際投球的 pitcher of record；敗投應給超前分的 responsiblePitcher。
+36. 繼承跑者的 responsiblePitcher 不得在換投或跑者推進時遺失，否則會造成敗投與失分歸屬錯誤。
+37. 修正投手 DEC 不得改 no-spoiler、`eventCursor`、`visibleEvents` 或 pendingLeague 保存流程。
+38. 重新播放同一場不得重複累積 pitcher fatigue；fatigue 只能隨 pendingLeague 在播放完成後保存。
+39. 不得為疲勞功能改勝敗投 / HLD / SV 主判定或 responsiblePitcher 邏輯。
+40. 本階段不做傷病、完整休息天數限制、跳過疲勞先發、牛棚排序 UI 或玩家手動換投。
 
 ## MVP 範圍
 
