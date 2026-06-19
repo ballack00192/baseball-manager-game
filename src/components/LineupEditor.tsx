@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FieldingPosition, LineupEntry, LineupSlot, Player, Team } from "../types/baseball";
-import { buildDefaultLineup, updateTeamLineup } from "../game/rosterManagement";
+import { buildDefaultLineup, isPositionCompatibleWithSlot, updateTeamLineup } from "../game/rosterManagement";
 
 interface LineupEditorProps {
   disabled?: boolean;
@@ -320,8 +320,8 @@ function validateLineupRow(team: Team, entry: LineupEntry, lineup: LineupEntry[]
     errors.push("投手不可進打線");
   }
 
-  if (entry.slot !== "DH" && player.position !== entry.slot) {
-    errors.push(`${entry.slot} 需 ${entry.slot} 守位`);
+  if (entry.slot !== "DH" && !isPositionCompatibleWithSlot(player.position as FieldingPosition, entry.slot)) {
+    errors.push(`此球員不可擔任 ${entry.slot}`);
   }
 
   return errors;

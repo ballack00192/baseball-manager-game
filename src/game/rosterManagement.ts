@@ -109,7 +109,7 @@ export function validateMajorRoster(team: Team): string | null {
       return "先發打線包含不存在球員";
     }
 
-    if (entry.slot !== "DH" && player.position !== entry.slot) {
+    if (entry.slot !== "DH" && !isPositionCompatibleWithSlot(player.position as FieldingPosition, entry.slot)) {
       return `${entry.slot} slot 守位不合法`;
     }
   }
@@ -251,10 +251,20 @@ export function swapRosterStatus(
 
     return player;
   });
-  const nextTeam = rebuildLineupAndPitchers({
-    ...team,
-    players,
-  });
+  let nextTeam: Team;
+
+  try {
+    nextTeam = rebuildLineupAndPitchers({
+      ...team,
+      players,
+    });
+  } catch (error) {
+    return {
+      team: null,
+      error: error instanceof Error ? error.message : "升降後無法建立合法名單",
+    };
+  }
+
   const error = validateMajorRoster(nextTeam);
 
   if (error) {
@@ -277,11 +287,17 @@ function pickForSlot(
   majorBatters: Player[],
   usedPlayerIds: Set<string>,
 ): Player | null {
-  return (
-    majorBatters.find(
-      (candidate) => !usedPlayerIds.has(candidate.id) && candidate.position === slot,
-    ) ?? null
-  );
+  for (const position of fallbackPositions[slot]) {
+    const player = majorBatters.find(
+      (candidate) => !usedPlayerIds.has(candidate.id) && candidate.position === position,
+    );
+
+    if (player) {
+      return player;
+    }
+  }
+
+  return null;
 }
 
 export function buildDefaultLineup(players: Player[]): LineupEntry[] {
@@ -409,7 +425,7 @@ export function updateTeamLineup(
 function isLineupPlayerValidForSlot(player: Player, slot: LineupSlot): boolean {
   return player.rosterStatus === "major" &&
     player.role === "batter" &&
-    (slot === "DH" || player.position === slot);
+    (slot === "DH" || isPositionCompatibleWithSlot(player.position as FieldingPosition, slot));
 }
 
 function pickReplacementForLineupSlot(

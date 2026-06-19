@@ -98,7 +98,7 @@
 - 如果原下一場先發被移出 rotation，`rotationIndex` 應接到原輪值順序的下一位合法 SP，不得重設為第一位。
 - `Team.lineup` 使用 `LineupEntry[]`，不是單純 player id 字串陣列。
 - `Team.lineup` 陣列順序就是 1～9 棒，game engine 必須依此順序建立 `GameResult.lineups`。
-- 非 DH lineup slot 必須由相同真實守位的一軍野手擔任；DH slot 可由任何一軍野手擔任。
+- 非 DH lineup slot 使用相容守位規則，不要求精準同守位；DH slot 可由任何一軍野手擔任。
 - 手動 lineup 儲存必須拒絕重複球員、投手、二軍球員、缺少 slot、重複 slot、未填滿 9 人或不合守位的草稿。
 - 比賽邏輯不得使用二軍球員，`GameResult.lineups` 不得包含二軍球員。
 - 一軍 / 二軍交換後必須維持一軍 28 人、二軍 12 人。
@@ -112,7 +112,7 @@
 - 玩家升降建議的「確認交換」必須使用既有 `swapRosterStatus`，不得繞過冷卻與 roster 合法性驗證。
 - 關閉升降建議只可存在 UI state，不得寫入 `League` 或污染 localStorage。
 - 升降建議不得推薦二軍表現低於最低門檻的球員；年輕高潛力只能作為加分，不能單獨成為升級推薦理由。
-- AI 自動升降不得動玩家球隊，且必須使用既有 roster 驗證與冷卻規則。
+- AI 自動升降不得動玩家球隊，且必須使用既有 roster 驗證與冷卻規則；若升降後無法重建合法 lineup，應回傳錯誤並跳過該推薦，不得中斷比賽日。
 - Game engine 必須支援多投手登板，`pitchingChange` event 必須遵守 no-spoiler 與 visibleEvents 揭露流程。
 - Live stats 不可提前顯示未登板投手；投手逐場與賽季統計必須支援多投手。
 - HLD / SV 目前為簡化遊戲規則，不追求完整官方規則。
