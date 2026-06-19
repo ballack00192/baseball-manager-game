@@ -23,6 +23,8 @@
 - 不得用能力值假裝成成績，例如不得用 `defense` 代替守備率。
 - 球員列表的一軍野手、一軍投手、二軍野手、二軍投手應維持各自獨立 scroll container，並使用 sticky header 方便對照欄位。
 - 修改球員列表 UI 時，不得破壞 roster 操作、投手疲勞欄位、投手角色調整或 tooltip。
+- 先發陣容編輯應使用草稿狀態，只有玩家按「儲存陣容」且驗證通過後才可更新正式 `team.lineup`。
+- 拖曳式 lineup UI 不得繞過 roster / lineup validation，也不得在有 pendingLeague 的播放未提交狀態下修改正式 lineup。
 - 賽季 UI 應以正式 `schedule` 與 `currentGameDay` 顯示下一場、今日其他比賽、上下半季與例行賽結束資訊，不得再以 `nextOpponentIndex` 作為主要賽程來源。
 
 ## 開發環境要求
@@ -95,7 +97,9 @@
 - `rotationIndex` 代表下一場先發；重建 `startingRotation` 時，若原下一場先發仍合法，必須保留同一位投手作為下一場先發。
 - 如果原下一場先發被移出 rotation，`rotationIndex` 應接到原輪值順序的下一位合法 SP，不得重設為第一位。
 - `Team.lineup` 使用 `LineupEntry[]`，不是單純 player id 字串陣列。
-- 非 DH lineup slot 必須檢查球員真實守位合法性，DH slot 可由任何一軍野手擔任。
+- `Team.lineup` 陣列順序就是 1～9 棒，game engine 必須依此順序建立 `GameResult.lineups`。
+- 非 DH lineup slot 必須由相同真實守位的一軍野手擔任；DH slot 可由任何一軍野手擔任。
+- 手動 lineup 儲存必須拒絕重複球員、投手、二軍球員、缺少 slot、重複 slot、未填滿 9 人或不合守位的草稿。
 - 比賽邏輯不得使用二軍球員，`GameResult.lineups` 不得包含二軍球員。
 - 一軍 / 二軍交換後必須維持一軍 28 人、二軍 12 人。
 - 一二軍交換成功後才設定冷卻，升上一軍與下放二軍兩名球員都要鎖到 `currentGamesPlayed + 3`。

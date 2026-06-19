@@ -465,6 +465,136 @@ h3 {
   color: #24412b;
 }
 
+.lineup-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 1rem;
+  border-bottom: 1px solid #d7dfd2;
+  background: #f8faf5;
+}
+
+.lineup-editor-note,
+.lineup-editor-message,
+.lineup-valid-message {
+  margin: 0;
+  padding: 0.75rem 1rem 0;
+  color: #60705f;
+  font-weight: 800;
+}
+
+.lineup-error-list {
+  margin: 0;
+  padding: 0.75rem 1rem 0.25rem 2.2rem;
+  color: #9a321f;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.lineup-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.4fr);
+  gap: 16px;
+  padding: 1rem;
+}
+
+.lineup-player-pool,
+.lineup-draft-panel {
+  min-width: 0;
+}
+
+.lineup-player-pool h3,
+.lineup-draft-panel h3 {
+  margin-top: 0;
+}
+
+.lineup-player-list,
+.lineup-row-list {
+  display: grid;
+  gap: 8px;
+}
+
+.lineup-player-card {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid #d7dfd2;
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: grab;
+  padding: 0.7rem;
+}
+
+.lineup-player-card span,
+.lineup-player-card small {
+  color: #60705f;
+}
+
+.lineup-player-card em {
+  color: #215c37;
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.used-lineup-player {
+  opacity: 0.58;
+}
+
+.lineup-row {
+  display: grid;
+  grid-template-columns: 28px 48px 48px minmax(150px, 1fr) minmax(80px, auto) auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px dashed #b7c7af;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 0.65rem;
+}
+
+.lineup-row.invalid-lineup-row {
+  border-color: #d89b8c;
+  background: #fff8f5;
+}
+
+.lineup-row-drag-handle {
+  color: #60705f;
+  cursor: grab;
+  font-weight: 900;
+  text-align: center;
+}
+
+.lineup-slot-badge {
+  display: inline-flex;
+  justify-content: center;
+  border-radius: 999px;
+  background: #e7eddf;
+  color: #215c37;
+  font-weight: 900;
+  padding: 0.25rem 0.55rem;
+}
+
+.lineup-assigned-player {
+  cursor: grab;
+  font-weight: 800;
+}
+
+.lineup-row-status {
+  color: #60705f;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.invalid-lineup-row .lineup-row-status {
+  color: #9a321f;
+}
+
+.lineup-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
 .season-info-grid {
   display: grid;
   grid-template-columns: minmax(140px, 0.5fr) minmax(180px, 0.7fr) minmax(0, 1.3fr);
@@ -865,6 +995,15 @@ h3 {
 
   .rotation-actions {
     grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .lineup-editor-grid,
+  .lineup-row {
+    grid-template-columns: 1fr;
+  }
+
+  .lineup-row-actions {
     justify-content: flex-start;
   }
 }

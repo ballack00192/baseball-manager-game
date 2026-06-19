@@ -118,6 +118,7 @@ export default function App() {
       league={league}
       playerTeam={playerTeam}
       nextOpponent={nextOpponent}
+      lineupEditingDisabled={Boolean(pendingLeague)}
       onRosterChange={handleRosterChange}
       onStartGame={handleStartGame}
       onStartPostseason={handleStartPostseason}

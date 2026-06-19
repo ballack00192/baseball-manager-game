@@ -25,11 +25,13 @@ import { PlayerTable } from "./PlayerTable";
 import { LeagueStandings } from "./LeagueStandings";
 import { RecentLeagueActivity } from "./RecentLeagueActivity";
 import { RosterRecommendationsPanel } from "./RosterRecommendationsPanel";
+import { LineupEditor } from "./LineupEditor";
 
 interface TeamOverviewProps {
   league: League;
   playerTeam: Team;
   nextOpponent: Team | null;
+  lineupEditingDisabled?: boolean;
   onRosterChange: (team: Team) => void;
   onStartGame: () => void;
   onStartPostseason: () => void;
@@ -44,6 +46,7 @@ export function TeamOverview({
   league,
   playerTeam,
   nextOpponent,
+  lineupEditingDisabled = false,
   onRosterChange,
   onStartGame,
   onStartPostseason,
@@ -271,6 +274,11 @@ export function TeamOverview({
 
       <div className="grid">
         <div>
+          <LineupEditor
+            disabled={lineupEditingDisabled}
+            onSave={commitRosterChange}
+            team={playerTeam}
+          />
           <RosterRecommendationsPanel
             gamesPlayed={league.gamesPlayed}
             onConfirmSwap={handleConfirmRecommendationSwap}
