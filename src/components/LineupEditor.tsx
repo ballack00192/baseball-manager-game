@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FieldingPosition, LineupEntry, LineupSlot, Player, Team } from "../types/baseball";
 import { buildDefaultLineup, isPositionCompatibleWithSlot, updateTeamLineup } from "../game/rosterManagement";
+import { CollapsibleSection } from "./CollapsibleSection";
 
 interface LineupEditorProps {
   disabled?: boolean;
@@ -116,11 +117,12 @@ export function LineupEditor({ disabled = false, onSave, team }: LineupEditorPro
   };
 
   return (
-    <section className="section lineup-editor">
-      <div className="section-heading">
-        <h2>先發陣容 / 棒次編輯</h2>
-        <span>拖曳一軍野手到 slot，或拖曳列調整棒次</span>
-      </div>
+    <CollapsibleSection
+      className="lineup-editor"
+      id="lineup-editor"
+      subtitle="拖曳一軍野手到 slot，或拖曳列調整棒次"
+      title="先發陣容 / 棒次編輯"
+    >
       <div className="lineup-editor-actions">
         <button className="ghost-button compact-button" onClick={() => setDraftLineup(normalizeDraftLineup(team.lineup))} type="button">
           重設為目前陣容
@@ -145,7 +147,7 @@ export function LineupEditor({ disabled = false, onSave, team }: LineupEditorPro
       )}
       <div className="lineup-editor-grid">
         <div className="lineup-player-pool">
-          <h3>一軍野手池</h3>
+          <h3>一軍野手池（{majorBatters.length}人）</h3>
           <div className="lineup-player-list">
             {majorBatters.map((player) => {
               const isUsed = usedPlayerIds.has(player.id);
@@ -240,7 +242,7 @@ export function LineupEditor({ disabled = false, onSave, team }: LineupEditorPro
           </div>
         </div>
       </div>
-    </section>
+    </CollapsibleSection>
   );
 }
 

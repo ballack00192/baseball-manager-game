@@ -24,6 +24,7 @@ import {
   formatPitchingRecord,
   formatRatio,
 } from "../game/seasonStatFormatters";
+import { CollapsibleSection } from "./CollapsibleSection";
 
 interface PlayerTableProps {
   players: Player[];
@@ -69,11 +70,11 @@ export function PlayerTable({
   const minorPitchers = minorPlayers.filter((player) => player.role === "pitcher");
 
   return (
-    <section className="section">
-      <div className="section-heading">
-        <h2>球員列表</h2>
-        <span>表格顯示賽季成績，能力值請移到姓名查看</span>
-      </div>
+    <CollapsibleSection
+      id="player-tables"
+      subtitle="表格顯示賽季成績，能力值請移到姓名查看"
+      title="球員列表"
+    >
       <div className="roster-swap-panel">
         <span>一軍名單 {majorPlayers.length} / 28</span>
         <span>二軍名單 {minorPlayers.length}</span>
@@ -158,7 +159,7 @@ export function PlayerTable({
         )}
         showPitchingRecord={false}
       />
-    </section>
+    </CollapsibleSection>
   );
 }
 

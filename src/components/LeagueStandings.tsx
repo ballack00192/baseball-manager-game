@@ -1,23 +1,27 @@
 import type { HalfSeason, League } from "../types/baseball";
 import { recordLabel } from "../game/statCalculator";
 import { calculateStandings } from "../game/schedule";
+import { CollapsibleSection } from "./CollapsibleSection";
 
 interface LeagueStandingsProps {
   half?: HalfSeason;
   league: League;
   playerTeamId: string;
+  sectionId?: string;
   title?: string;
 }
 
-export function LeagueStandings({ half, league, playerTeamId, title = "聯盟排名" }: LeagueStandingsProps) {
+export function LeagueStandings({
+  half,
+  league,
+  playerTeamId,
+  sectionId,
+  title = "聯盟排名",
+}: LeagueStandingsProps) {
   const sortedTeams = calculateStandings(league, half);
 
   return (
-    <section className="section">
-      <div className="section-heading">
-        <h2>{title}</h2>
-        <span>勝率 / 勝差</span>
-      </div>
+    <CollapsibleSection id={sectionId ?? `standings-${half ?? "annual"}`} subtitle="勝率 / 勝差" title={title}>
       <div className="table-wrap">
         <table>
           <thead>
@@ -42,6 +46,6 @@ export function LeagueStandings({ half, league, playerTeamId, title = "聯盟排
           </tbody>
         </table>
       </div>
-    </section>
+    </CollapsibleSection>
   );
 }

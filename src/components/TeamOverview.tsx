@@ -26,6 +26,7 @@ import { LeagueStandings } from "./LeagueStandings";
 import { RecentLeagueActivity } from "./RecentLeagueActivity";
 import { RosterRecommendationsPanel } from "./RosterRecommendationsPanel";
 import { LineupEditor } from "./LineupEditor";
+import { CollapsibleSection } from "./CollapsibleSection";
 
 interface TeamOverviewProps {
   league: League;
@@ -262,14 +263,17 @@ export function TeamOverview({
       <SeasonInfoPanel
         league={league}
         nextOpponent={nextOpponent}
+        otherGames={otherGames}
+        playerScheduledGame={playerScheduledGame}
+        postseasonPreview={postseasonPreview}
+      />
+      <PostseasonPanel
+        league={league}
         onSimulateNextAiPostseasonGame={onSimulateNextAiPostseasonGame}
         onSimulateRemainingPostseason={onSimulateRemainingPostseason}
         onStartPostseason={onStartPostseason}
         onStartPostseasonGame={onStartPostseasonGame}
         onStartNextSeason={onStartNextSeason}
-        otherGames={otherGames}
-        playerScheduledGame={playerScheduledGame}
-        postseasonPreview={postseasonPreview}
       />
 
       <div className="grid">
@@ -308,9 +312,9 @@ export function TeamOverview({
           />
         </div>
         <div>
-          <LeagueStandings league={league} playerTeamId={playerTeam.id} title="全年排名" />
-          <LeagueStandings half="first" league={league} playerTeamId={playerTeam.id} title="上半季排名" />
-          <LeagueStandings half="second" league={league} playerTeamId={playerTeam.id} title="下半季排名" />
+          <LeagueStandings league={league} playerTeamId={playerTeam.id} sectionId="standings-annual" title="全年排名" />
+          <LeagueStandings half="first" league={league} playerTeamId={playerTeam.id} sectionId="standings-first" title="上半季排名" />
+          <LeagueStandings half="second" league={league} playerTeamId={playerTeam.id} sectionId="standings-second" title="下半季排名" />
           <RecentLeagueActivity
             developmentLog={league.developmentLog}
             playerTeamId={playerTeam.id}
@@ -325,22 +329,12 @@ export function TeamOverview({
 function SeasonInfoPanel({
   league,
   nextOpponent,
-  onSimulateNextAiPostseasonGame,
-  onSimulateRemainingPostseason,
-  onStartPostseason,
-  onStartPostseasonGame,
-  onStartNextSeason,
   otherGames,
   playerScheduledGame,
   postseasonPreview,
 }: {
   league: League;
   nextOpponent: Team | null;
-  onSimulateNextAiPostseasonGame: () => void;
-  onSimulateRemainingPostseason: () => void;
-  onStartPostseason: () => void;
-  onStartPostseasonGame: () => void;
-  onStartNextSeason: () => void;
   otherGames: ReturnType<typeof getScheduledGamesForDay>;
   playerScheduledGame: ReturnType<typeof getPlayerScheduledGame>;
   postseasonPreview?: NonNullable<League["postseasonPreview"]>;
@@ -354,11 +348,12 @@ function SeasonInfoPanel({
   const annualLeader = calculateStandings(league)[0];
 
   return (
-    <section className="section season-info-panel">
-      <div className="section-heading">
-        <h2>賽季資訊</h2>
-        <span>六隊例行賽 / 上下半季</span>
-      </div>
+    <CollapsibleSection
+      className="season-info-panel"
+      id="season-info"
+      subtitle="六隊例行賽 / 上下半季"
+      title="賽季資訊"
+    >
       <div className="season-info-grid">
         <div>
           <span>賽季年份</span>
@@ -392,15 +387,7 @@ function SeasonInfoPanel({
           </p>
         </div>
       ) : null}
-      <PostseasonPanel
-        league={league}
-        onSimulateNextAiPostseasonGame={onSimulateNextAiPostseasonGame}
-        onSimulateRemainingPostseason={onSimulateRemainingPostseason}
-        onStartPostseason={onStartPostseason}
-        onStartPostseasonGame={onStartPostseasonGame}
-        onStartNextSeason={onStartNextSeason}
-      />
-    </section>
+    </CollapsibleSection>
   );
 }
 
@@ -428,15 +415,22 @@ function PostseasonPanel({
 
   if (league.seasonPhase === "regularComplete" && !state) {
     return (
-      <div className="postseason-panel">
-        <div>
-          <h3>季後賽尚未開始</h3>
-          <p>建立季後賽後會依上下半季冠軍與全年排名產生挑戰賽與總冠軍賽。</p>
+      <CollapsibleSection
+        className="postseason-section"
+        id="postseason"
+        subtitle="尚未開始"
+        title="季後賽 / 獎項 / 下一季"
+      >
+        <div className="postseason-panel">
+          <div>
+            <h3>季後賽尚未開始</h3>
+            <p>建立季後賽後會依上下半季冠軍與全年排名產生挑戰賽與總冠軍賽。</p>
+          </div>
+          <button className="primary-button" onClick={onStartPostseason} type="button">
+            建立季後賽
+          </button>
         </div>
-        <button className="primary-button" onClick={onStartPostseason} type="button">
-          建立季後賽
-        </button>
-      </div>
+      </CollapsibleSection>
     );
   }
 
@@ -445,57 +439,60 @@ function PostseasonPanel({
   }
 
   return (
-    <div className="postseason-panel">
-      <div className="section-heading compact-heading">
-        <h3>季後賽</h3>
-        <span>{postseasonStatusLabel(state.status)}</span>
-      </div>
-      {state.status === "complete" && champion ? (
-        <>
-          <p className="champion-banner">年度總冠軍：{champion.name}</p>
-          {currentSeasonSummary ? <SeasonAwardsPanel summary={currentSeasonSummary} /> : null}
+    <CollapsibleSection
+      className="postseason-section"
+      id="postseason"
+      subtitle={postseasonStatusLabel(state.status)}
+      title="季後賽 / 獎項 / 下一季"
+    >
+      <div className="postseason-panel">
+        {state.status === "complete" && champion ? (
+          <>
+            <p className="champion-banner">年度總冠軍：{champion.name}</p>
+            {currentSeasonSummary ? <SeasonAwardsPanel summary={currentSeasonSummary} /> : null}
+            <div className="postseason-actions">
+              <button className="primary-button" onClick={onStartNextSeason} type="button">
+                開始下一季
+              </button>
+            </div>
+          </>
+        ) : null}
+        <div className="postseason-series-grid">
+          {state.challengeSeries ? <PostseasonSeriesCard league={league} series={state.challengeSeries} /> : null}
+          {state.taiwanSeries ? <PostseasonSeriesCard league={league} series={state.taiwanSeries} /> : null}
+        </div>
+        {nextGame ? (
           <div className="postseason-actions">
-            <button className="primary-button" onClick={onStartNextSeason} type="button">
-              開始下一季
+            <p>
+              下一場：{roundLabel(nextGame.round)} G{nextGame.seriesGameNumber}，
+              {getTeamById(league, nextGame.awayTeamId).name} @ {getTeamById(league, nextGame.homeTeamId).name}
+            </p>
+            {hasPlayerNextGame ? (
+              <button className="primary-button" onClick={onStartPostseasonGame} type="button">
+                開始季後賽比賽
+              </button>
+            ) : (
+              <>
+                <button className="primary-button" onClick={onSimulateNextAiPostseasonGame} type="button">
+                  模擬下一場 AI 季後賽
+                </button>
+                {!playerStillAlive ? (
+                  <button className="ghost-button" onClick={onSimulateRemainingPostseason} type="button">
+                    模擬剩餘季後賽至總冠軍
+                  </button>
+                ) : null}
+              </>
+            )}
+          </div>
+        ) : state.status !== "complete" ? (
+          <div className="postseason-actions">
+            <button className="primary-button" onClick={onSimulateRemainingPostseason} type="button">
+              模擬剩餘季後賽至總冠軍
             </button>
           </div>
-        </>
-      ) : null}
-      <div className="postseason-series-grid">
-        {state.challengeSeries ? <PostseasonSeriesCard league={league} series={state.challengeSeries} /> : null}
-        {state.taiwanSeries ? <PostseasonSeriesCard league={league} series={state.taiwanSeries} /> : null}
+        ) : null}
       </div>
-      {nextGame ? (
-        <div className="postseason-actions">
-          <p>
-            下一場：{roundLabel(nextGame.round)} G{nextGame.seriesGameNumber}，
-            {getTeamById(league, nextGame.awayTeamId).name} @ {getTeamById(league, nextGame.homeTeamId).name}
-          </p>
-          {hasPlayerNextGame ? (
-            <button className="primary-button" onClick={onStartPostseasonGame} type="button">
-              開始季後賽比賽
-            </button>
-          ) : (
-            <>
-              <button className="primary-button" onClick={onSimulateNextAiPostseasonGame} type="button">
-                模擬下一場 AI 季後賽
-              </button>
-              {!playerStillAlive ? (
-                <button className="ghost-button" onClick={onSimulateRemainingPostseason} type="button">
-                  模擬剩餘季後賽至總冠軍
-                </button>
-              ) : null}
-            </>
-          )}
-        </div>
-      ) : state.status !== "complete" ? (
-        <div className="postseason-actions">
-          <button className="primary-button" onClick={onSimulateRemainingPostseason} type="button">
-            模擬剩餘季後賽至總冠軍
-          </button>
-        </div>
-      ) : null}
-    </div>
+    </CollapsibleSection>
   );
 }
 
@@ -639,11 +636,12 @@ function StartingRotationPanel({
   });
 
   return (
-    <section className="section rotation-panel">
-      <div className="section-heading">
-        <h2>先發輪值</h2>
-        <span>所有一軍 SP 都會自動列入輪值</span>
-      </div>
+    <CollapsibleSection
+      className="rotation-panel"
+      id="starting-rotation"
+      subtitle="所有一軍 SP 都會自動列入輪值"
+      title="先發輪值"
+    >
       <div className="rotation-list">
         {rows.map(({ pitcher, fatigue, index, isNextStarter }) => (
           <div
@@ -677,6 +675,6 @@ function StartingRotationPanel({
           </div>
         ))}
       </div>
-    </section>
+    </CollapsibleSection>
   );
 }

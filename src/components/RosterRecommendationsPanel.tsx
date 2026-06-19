@@ -1,5 +1,6 @@
 import type { RosterRecommendation } from "../types/baseball";
 import { recommendationLabel } from "../game/rosterRecommendations";
+import { CollapsibleSection } from "./CollapsibleSection";
 
 interface RosterRecommendationsPanelProps {
   gamesPlayed: number;
@@ -17,11 +18,12 @@ export function RosterRecommendationsPanel({
   const isBuildingSample = gamesPlayed < 5;
 
   return (
-    <section className="section recommendation-panel">
-      <div className="section-heading">
-        <h2>升降建議</h2>
-        <span>玩家球隊僅提供建議，不會自動升降</span>
-      </div>
+    <CollapsibleSection
+      className="recommendation-panel"
+      id="roster-recommendations"
+      subtitle="玩家球隊僅提供建議，不會自動升降"
+      title="升降建議"
+    >
       {isBuildingSample || recommendations.length === 0 ? (
         <p className="empty-note">資料累積中，暫無明確升降建議。</p>
       ) : (
@@ -61,6 +63,6 @@ export function RosterRecommendationsPanel({
           ))}
         </div>
       )}
-    </section>
+    </CollapsibleSection>
   );
 }

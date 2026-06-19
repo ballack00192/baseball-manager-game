@@ -23,8 +23,10 @@
 - 不得用能力值假裝成成績，例如不得用 `defense` 代替守備率。
 - 球員列表的一軍野手、一軍投手、二軍野手、二軍投手應維持各自獨立 scroll container，並使用 sticky header 方便對照欄位。
 - 修改球員列表 UI 時，不得破壞 roster 操作、投手疲勞欄位、投手角色調整或 tooltip。
+- 球隊總覽頁主要卡片應支援一致的展開 / 縮起 UI；縮起內容時不得 unmount 會造成草稿狀態遺失的編輯元件。
 - 先發陣容編輯應使用草稿狀態，只有玩家按「儲存陣容」且驗證通過後才可更新正式 `team.lineup`。
 - 拖曳式 lineup UI 不得繞過 roster / lineup validation，也不得在有 pendingLeague 的播放未提交狀態下修改正式 lineup。
+- 先發陣容的一軍野手池應維持獨立垂直卷軸，讓底部球員仍可拖曳到打線前段。
 - 賽季 UI 應以正式 `schedule` 與 `currentGameDay` 顯示下一場、今日其他比賽、上下半季與例行賽結束資訊，不得再以 `nextOpponentIndex` 作為主要賽程來源。
 
 ## 開發環境要求

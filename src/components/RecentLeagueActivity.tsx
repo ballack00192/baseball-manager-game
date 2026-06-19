@@ -1,4 +1,5 @@
 import type { DevelopmentLogEntry, RosterTransactionLogEntry } from "../types/baseball";
+import { CollapsibleSection } from "./CollapsibleSection";
 
 interface RecentLeagueActivityProps {
   developmentLog: DevelopmentLogEntry[];
@@ -33,11 +34,12 @@ export function RecentLeagueActivity({
     .reverse();
 
   return (
-    <section className="section activity-panel">
-      <div className="section-heading">
-        <h2>近期異動</h2>
-        <span>成長與 AI 升降</span>
-      </div>
+    <CollapsibleSection
+      className="activity-panel"
+      id="recent-activity"
+      subtitle="成長與 AI 升降"
+      title="近期異動"
+    >
       <div className="activity-list">
         <h3>玩家二軍成長</h3>
         {playerDevelopment.length === 0 ? (
@@ -68,6 +70,6 @@ export function RecentLeagueActivity({
           </ul>
         )}
       </div>
-    </section>
+    </CollapsibleSection>
   );
 }
