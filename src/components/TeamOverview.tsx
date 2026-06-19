@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import type { League, PitcherPosition, RosterRecommendation, Team } from "../types/baseball";
 import { recordLabel } from "../game/statCalculator";
-import { isRosterLocked, swapRosterStatus, updatePitcherRole } from "../game/rosterManagement";
+import {
+  isRosterLocked,
+  swapRosterStatus,
+  updatePitcherRole,
+  updateStartingRotationOrder,
+} from "../game/rosterManagement";
 import { buildRosterRecommendations } from "../game/rosterRecommendations";
+import { getPitcherFatigueLabel } from "../game/pitcherFatigue";
 import { PlayerTable } from "./PlayerTable";
 import { LeagueStandings } from "./LeagueStandings";
 import { RecentLeagueActivity } from "./RecentLeagueActivity";
@@ -154,7 +160,37 @@ export function TeamOverview({
     }
 
     commitRosterChange(result.team);
-    setRosterMessage("已更新投手角色");
+    setRosterMessage(result.message ?? "已更新投手角色");
+  };
+
+  const handleMoveRotationPitcher = (playerId: string, direction: "up" | "down") => {
+    const currentIndex = playerTeam.startingRotation.indexOf(playerId);
+
+    if (currentIndex < 0) {
+      setRosterMessage("找不到該投手的輪值位置");
+      return;
+    }
+
+    const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
+
+    if (targetIndex < 0 || targetIndex >= playerTeam.startingRotation.length) {
+      return;
+    }
+
+    const nextRotation = [...playerTeam.startingRotation];
+    [nextRotation[currentIndex], nextRotation[targetIndex]] = [
+      nextRotation[targetIndex],
+      nextRotation[currentIndex],
+    ];
+    const result = updateStartingRotationOrder(playerTeam, nextRotation);
+
+    if (!result.team) {
+      setRosterMessage(result.error ?? "先發輪值調整失敗");
+      return;
+    }
+
+    commitRosterChange(result.team);
+    setRosterMessage("已更新先發輪值順序");
   };
 
   return (
@@ -196,6 +232,11 @@ export function TeamOverview({
             onDismiss={handleDismissRecommendation}
             recommendations={recommendations}
           />
+          <StartingRotationPanel
+            league={league}
+            onMovePitcher={handleMoveRotationPitcher}
+            team={playerTeam}
+          />
           <PlayerTable
             battingStats={league.playerSeasonStats.batting}
             currentGamesPlayed={league.gamesPlayed}
@@ -210,6 +251,7 @@ export function TeamOverview({
             players={playerTeam.players}
             rosterMessage={rosterMessage}
             selectedMinorPlayerId={selectedMinorPlayerId}
+            startingRotation={playerTeam.startingRotation}
           />
         </div>
         <div>
@@ -222,5 +264,70 @@ export function TeamOverview({
         </div>
       </div>
     </main>
+  );
+}
+
+function StartingRotationPanel({
+  league,
+  onMovePitcher,
+  team,
+}: {
+  league: League;
+  onMovePitcher: (playerId: string, direction: "up" | "down") => void;
+  team: Team;
+}) {
+  const rows = team.startingRotation.map((playerId, index) => {
+    const pitcher = team.players.find((player) => player.id === playerId);
+    const fatigue = league.pitcherFatigue[playerId] ?? {
+      playerId,
+      fatigue: 0,
+      restDays: 0,
+      pitchesLastGame: 0,
+      consecutiveGames: 0,
+    };
+
+    return {
+      pitcher,
+      fatigue,
+      index,
+    };
+  });
+
+  return (
+    <section className="section rotation-panel">
+      <div className="section-heading">
+        <h2>先發輪值</h2>
+        <span>所有一軍 SP 都會自動列入輪值</span>
+      </div>
+      <div className="rotation-list">
+        {rows.map(({ pitcher, fatigue, index }) => (
+          <div className="rotation-row" key={`${pitcher?.id ?? "missing"}-${index}`}>
+            <strong>SP{index + 1}</strong>
+            <span>{pitcher?.name ?? "未知投手"}</span>
+            <span>{getPitcherFatigueLabel(fatigue)}</span>
+            <span>最近 {fatigue.pitchesLastGame} 球</span>
+            <span>連投 {fatigue.consecutiveGames}</span>
+            <div className="rotation-actions">
+              <button
+                className="ghost-button compact-button"
+                disabled={index === 0}
+                onClick={() => pitcher && onMovePitcher(pitcher.id, "up")}
+                type="button"
+              >
+                上移
+              </button>
+              <button
+                className="ghost-button compact-button"
+                disabled={index === rows.length - 1}
+                onClick={() => pitcher && onMovePitcher(pitcher.id, "down")}
+                type="button"
+              >
+                下移
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

@@ -32,6 +32,7 @@ interface PlayerTableProps {
   minorBattingStats: Record<string, MinorLeagueSeasonBattingStats>;
   minorPitchingStats: Record<string, MinorLeagueSeasonPitchingStats>;
   pitcherFatigue: Record<string, PitcherFatigueState>;
+  startingRotation: string[];
   selectedMinorPlayerId: string | null;
   rosterMessage: string | null;
   currentGamesPlayed: number;
@@ -48,6 +49,7 @@ export function PlayerTable({
   minorBattingStats,
   minorPitchingStats,
   pitcherFatigue,
+  startingRotation,
   selectedMinorPlayerId,
   rosterMessage,
   currentGamesPlayed,
@@ -107,6 +109,7 @@ export function PlayerTable({
         players={majorPitchers}
         onPitcherRoleChange={onPitcherRoleChange}
         pitcherFatigue={pitcherFatigue}
+        startingRotation={startingRotation}
         renderAction={(player) =>
           selectedMinorPlayer?.role === "pitcher" ? (
             <RosterAction
@@ -143,6 +146,7 @@ export function PlayerTable({
         players={minorPitchers}
         onPitcherRoleChange={onPitcherRoleChange}
         pitcherFatigue={pitcherFatigue}
+        startingRotation={startingRotation}
         renderAction={(player) => (
           <RosterAction
             currentGamesPlayed={currentGamesPlayed}
@@ -256,6 +260,7 @@ function PitcherTable({
   renderAction,
   scrollClassName,
   showPitchingRecord = true,
+  startingRotation,
 }: {
   players: Player[];
   pitchingStats: Record<string, PitchingRateStats>;
@@ -264,6 +269,7 @@ function PitcherTable({
   renderAction: (player: Player) => ReactNode;
   scrollClassName: string;
   showPitchingRecord?: boolean;
+  startingRotation: string[];
 }) {
   return (
       <div className={`table-wrap player-table-scroll ${scrollClassName}`}>
@@ -273,6 +279,7 @@ function PitcherTable({
               <th>姓名</th>
               <th>年齡</th>
               <th>定位</th>
+              <th>輪值</th>
               <th>G</th>
               <th>GS</th>
               <th>W-L</th>
@@ -296,6 +303,7 @@ function PitcherTable({
             {players.map((player) => {
               const stats = pitchingStats[player.id];
               const rates = calculatePitcherRates(stats);
+              const rotationIndex = startingRotation.indexOf(player.id);
               const fatigue = {
                 playerId: player.id,
                 fatigue: pitcherFatigue[player.id]?.fatigue ?? 0,
@@ -314,6 +322,7 @@ function PitcherTable({
                   </td>
                   <td className="numeric-cell">{player.age}</td>
                   <td>{player.position}</td>
+                  <td>{rotationIndex >= 0 && player.rosterStatus === "major" ? `SP${rotationIndex + 1}` : "—"}</td>
                   <td className="numeric-cell">{stats?.G ?? 0}</td>
                   <td className="numeric-cell">{stats?.GS ?? 0}</td>
                   <td className="numeric-cell">

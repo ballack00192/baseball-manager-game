@@ -556,6 +556,33 @@ h3 {
   white-space: nowrap;
 }
 
+.rotation-list {
+  display: grid;
+  gap: 8px;
+  padding: 1rem;
+}
+
+.rotation-row {
+  display: grid;
+  grid-template-columns: 54px minmax(140px, 1fr) repeat(3, minmax(78px, auto)) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0.75rem;
+  border: 1px solid #d7dfd2;
+  border-radius: 8px;
+  background: #f8faf5;
+}
+
+.rotation-row strong {
+  color: #215c37;
+}
+
+.rotation-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
 .highlight-row td {
   background: #edf6e6;
   font-weight: 700;
@@ -651,5 +678,14 @@ h3 {
 
   .minor-table-scroll {
     max-height: 260px;
+  }
+
+  .rotation-row {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .rotation-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
   }
 }

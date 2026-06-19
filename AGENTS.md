@@ -80,6 +80,7 @@
 - 球員可有 `rosterLockedUntilGame`，升降冷卻剩餘場數以 `league.gamesPlayed` 計算。
 - `Player.position` 不得包含 DH；DH 只能存在於 `LineupSlot`。
 - `PitcherPosition` 包含 SP / RP / CP，第一任投手必須來自 `startingRotation` 中的一軍 SP。
+- 所有一軍 SP 必須全部出現在 `startingRotation`，且 `startingRotation` 不得固定最多 5 人、不得包含 RP / CP / 二軍投手或重複 playerId。
 - `Team.lineup` 使用 `LineupEntry[]`，不是單純 player id 字串陣列。
 - 非 DH lineup slot 必須檢查球員真實守位合法性，DH slot 可由任何一軍野手擔任。
 - 比賽邏輯不得使用二軍球員，`GameResult.lineups` 不得包含二軍球員。

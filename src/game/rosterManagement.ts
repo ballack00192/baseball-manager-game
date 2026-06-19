@@ -128,15 +128,15 @@ export function validateMajorRoster(team: Team): string | null {
 export function buildStartingRotation(team: Team): string[] {
   const majorStartingPitchers = getMajorStartingPitchers(team);
   const majorStarterIds = new Set(majorStartingPitchers.map((player) => player.id));
-  const retainedRotation = (team.startingRotation ?? []).filter((playerId) =>
-    majorStarterIds.has(playerId),
+  const retainedRotation = (team.startingRotation ?? []).filter(
+    (playerId, index, rotation) => majorStarterIds.has(playerId) && rotation.indexOf(playerId) === index,
   );
   const retainedIds = new Set(retainedRotation);
   const supplementalStarters = majorStartingPitchers
     .filter((player) => !retainedIds.has(player.id))
     .map((player) => player.id);
 
-  return [...retainedRotation, ...supplementalStarters].slice(0, 5);
+  return [...retainedRotation, ...supplementalStarters];
 }
 
 export function validatePitcherRoles(team: Team): string | null {
@@ -168,6 +168,20 @@ export function validatePitcherRoles(team: Team): string | null {
 
   if (team.startingRotation.some((playerId) => !majorStarterIds.has(playerId))) {
     return "先發輪值包含非一軍先發投手";
+  }
+
+  const rotationIds = new Set(team.startingRotation);
+
+  if (rotationIds.size !== team.startingRotation.length) {
+    return "先發輪值不可包含重複投手";
+  }
+
+  if (rotationIds.size !== majorStarterIds.size) {
+    return "先發輪值必須包含所有一軍先發投手";
+  }
+
+  if (majorStartingPitchers.some((player) => !rotationIds.has(player.id))) {
+    return "先發輪值缺少一軍先發投手";
   }
 
   return null;
@@ -288,14 +302,25 @@ export function buildDefaultLineup(players: Player[]): LineupEntry[] {
 }
 
 export function rebuildLineupAndPitchers(team: Team): Team {
+  const currentNextStarterId =
+    team.startingRotation && team.startingRotation.length > 0
+      ? team.startingRotation[(team.rotationIndex ?? 0) % team.startingRotation.length]
+      : null;
   const nextTeam = {
     ...team,
     lineup: buildDefaultLineup(team.players),
     pitchers: getMajorPitchers(team).map((player) => player.id),
   };
   const startingRotation = buildStartingRotation(nextTeam);
+  const retainedStarterIndex = currentNextStarterId
+    ? startingRotation.indexOf(currentNextStarterId)
+    : -1;
   const rotationIndex =
-    startingRotation.length === 0 ? 0 : (nextTeam.rotationIndex ?? 0) % startingRotation.length;
+    startingRotation.length === 0
+      ? 0
+      : retainedStarterIndex >= 0
+        ? retainedStarterIndex
+        : (nextTeam.rotationIndex ?? 0) % startingRotation.length;
 
   return {
     ...nextTeam,
@@ -308,7 +333,7 @@ export function updatePitcherRole(
   team: Team,
   playerId: string,
   position: PitcherPosition,
-): { team: Team | null; error: string | null } {
+): { team: Team | null; error: string | null; message?: string | null } {
   const targetPlayer = team.players.find((player) => player.id === playerId);
 
   if (!targetPlayer || targetPlayer.role !== "pitcher") {
@@ -316,7 +341,7 @@ export function updatePitcherRole(
   }
 
   if (targetPlayer.position === position) {
-    return { team, error: null };
+    return { team, error: null, message: "已更新投手角色" };
   }
 
   const players = team.players.map((player) =>
@@ -326,6 +351,65 @@ export function updatePitcherRole(
     ...team,
     players,
   });
+  const error = validateMajorRoster(nextTeam);
+
+  if (error) {
+    return { team: null, error };
+  }
+
+  const wasStarter = targetPlayer.position === "SP";
+  const isStarter = position === "SP";
+  const isMajorPitcher = targetPlayer.rosterStatus === "major";
+  const message = isMajorPitcher && !wasStarter && isStarter
+    ? "已更新投手角色，並加入先發輪值"
+    : isMajorPitcher && wasStarter && !isStarter
+      ? "已更新投手角色，並移出先發輪值"
+      : "已更新投手角色";
+
+  return { team: nextTeam, error: null, message };
+}
+
+export function updateStartingRotationOrder(
+  team: Team,
+  nextRotation: string[],
+): { team: Team | null; error: string | null } {
+  const majorStartingPitchers = getMajorStartingPitchers(team);
+  const majorStarterIds = new Set(majorStartingPitchers.map((player) => player.id));
+
+  if (nextRotation.length !== majorStartingPitchers.length) {
+    return { team: null, error: "先發輪值必須包含所有一軍先發投手" };
+  }
+
+  const rotationIds = new Set(nextRotation);
+
+  if (rotationIds.size !== nextRotation.length) {
+    return { team: null, error: "先發輪值不可包含重複投手" };
+  }
+
+  if (nextRotation.some((playerId) => !majorStarterIds.has(playerId))) {
+    return { team: null, error: "先發輪值只能包含一軍先發投手" };
+  }
+
+  if (majorStartingPitchers.some((player) => !rotationIds.has(player.id))) {
+    return { team: null, error: "先發輪值缺少一軍先發投手" };
+  }
+
+  const currentNextStarterId =
+    team.startingRotation.length > 0
+      ? team.startingRotation[(team.rotationIndex ?? 0) % team.startingRotation.length]
+      : null;
+  const retainedStarterIndex = currentNextStarterId ? nextRotation.indexOf(currentNextStarterId) : -1;
+  const rotationIndex =
+    nextRotation.length === 0
+      ? 0
+      : retainedStarterIndex >= 0
+        ? retainedStarterIndex
+        : (team.rotationIndex ?? 0) % nextRotation.length;
+  const nextTeam = {
+    ...team,
+    startingRotation: nextRotation,
+    rotationIndex,
+  };
   const error = validateMajorRoster(nextTeam);
 
   if (error) {
