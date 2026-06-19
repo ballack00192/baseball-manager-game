@@ -83,4 +83,6 @@ export const fictionalTeams = [
   { city: "台北", nickname: "雷塔", shortName: "TPT" },
   { city: "新竹", nickname: "量子", shortName: "HCQ" },
   { city: "高雄", nickname: "潮汐", shortName: "KHT" },
+  { city: "台中", nickname: "鐵翼", shortName: "TWI" },
+  { city: "台南", nickname: "日珀", shortName: "TNS" },
 ];

@@ -7,6 +7,8 @@ export type PlaybackSpeed = "slow" | "normal" | "fast" | "instant";
 export type PitchingDecision = "W" | "L" | "ND" | "SV" | "HLD";
 export type RosterStatus = "major" | "minor";
 export type PitcherRestStatus = "fresh" | "available" | "tired" | "exhausted";
+export type SeasonPhase = "regular" | "regularComplete" | "playoff" | "offseason";
+export type HalfSeason = "first" | "second";
 export type DevelopmentAttribute =
   | "contact"
   | "power"
@@ -126,7 +128,13 @@ export interface League {
   playerTeamId: string;
   teams: Team[];
   gamesPlayed: number;
-  nextOpponentIndex: number;
+  nextOpponentIndex?: number;
+  seasonYear: number;
+  seasonPhase: SeasonPhase;
+  currentGameDay: number;
+  regularSeasonGamesPerTeam: number;
+  schedule: ScheduledGame[];
+  postseasonPreview?: PostseasonPreview;
   createdAt: string;
   gameRecords: PlayedGameRecord[];
   playerSeasonStats: {
@@ -140,6 +148,24 @@ export interface League {
   pitcherFatigue: Record<string, PitcherFatigueState>;
   developmentLog: DevelopmentLogEntry[];
   rosterTransactionLog: RosterTransactionLogEntry[];
+}
+
+export interface ScheduledGame {
+  id: string;
+  gameDay: number;
+  half: HalfSeason;
+  awayTeamId: string;
+  homeTeamId: string;
+  played: boolean;
+  resultGameId?: string;
+}
+
+export interface PostseasonPreview {
+  firstHalfChampionTeamId: string;
+  secondHalfChampionTeamId: string;
+  annualTopSeedTeamId: string;
+  qualifiers: string[];
+  description: string;
 }
 
 export interface PitcherFatigueState {
@@ -546,6 +572,6 @@ export interface GameResult {
 
 export interface PlayedGameBundle {
   playerGame: GameResult;
-  aiGame: GameResult | null;
+  aiGames: GameResult[];
   league: League;
 }

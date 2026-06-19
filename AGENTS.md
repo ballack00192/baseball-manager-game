@@ -23,6 +23,7 @@
 - 不得用能力值假裝成成績，例如不得用 `defense` 代替守備率。
 - 球員列表的一軍野手、一軍投手、二軍野手、二軍投手應維持各自獨立 scroll container，並使用 sticky header 方便對照欄位。
 - 修改球員列表 UI 時，不得破壞 roster 操作、投手疲勞欄位、投手角色調整或 tooltip。
+- 賽季 UI 應以正式 `schedule` 與 `currentGameDay` 顯示下一場、今日其他比賽、上下半季與例行賽結束資訊，不得再以 `nextOpponentIndex` 作為主要賽程來源。
 
 ## 開發環境要求
 
@@ -67,6 +68,8 @@
 - `gameRecords` 與 `playerSeasonStats` 的更新必須只在比賽播放完成後提交一次。
 - `playerSeasonStats` 只代表一軍成績；`minorLeagueSeasonStats` 只代表二軍簡化成績，兩者不得混用。
 - 逐場與賽季球員統計必須從 `GameResult` 與 events 推導，避免 UI 播放過程污染已保存統計。
+- 六隊賽季每個比賽日有 3 場比賽，三場都必須建立 `PlayedGameRecord` 並累積到 `playerSeasonStats`，不得只保存玩家隊或玩家場次。
+- 當日三場比賽的結果、球員統計、投手疲勞、二軍成績、二軍成長與 AI 升降都必須先進 `pendingLeague`，玩家比賽播放完成後才可保存。
 - 二軍簡化成績必須在 pendingLeague / playback complete 流程中保存，不得繞過播放完成提交。
 - 二軍簡化成績必須使用穩定 seed，不得使用不可重現的 `Math.random()`。
 - 二軍成長只能作用於 `rosterStatus === "minor"` 的球員，且不得繞過 pendingLeague / playback complete 保存流程。
@@ -108,6 +111,15 @@
 - Game engine 只能讀取 pitcher fatigue 作為比賽計算 penalty，不得直接修改 fatigue，也不得改動球員原始 stuff/control/movement/stamina。
 - Pitcher fatigue 更新必須走 pendingLeague / playback complete 提交流程，不得破壞 no-spoiler 或 localStorage 保存時機。
 - 本階段只做疲勞與可用性 penalty，不做傷病、完整休息天數限制、牛棚排序 UI 或玩家手動換投。
+
+## Season / Schedule 規則
+
+- 聯盟固定 6 支架空球隊；不得改用真實職棒資料、球隊、球員或 Logo。
+- 例行賽固定 60 個 game days，每隊 60 場，全聯盟 180 場，每個 game day 3 場。
+- 每隊對其他 5 隊各打 12 場；上半季為前 30 個 game days，下半季為後 30 個 game days。
+- 正式賽程必須由 `schedule` / `ScheduledGame` 決定，`nextOpponentIndex` 不得作為主要邏輯來源。
+- 第 60 個 game day 完成後，`seasonPhase` 應進入 `regularComplete`，只顯示季後賽資格預覽，不得自動開始季後賽或下一季。
+- 上下半季冠軍、全年排名與 postseasonPreview 必須能由 schedule/gameRecords 或同步保存資料取得。
 - 本階段不用做舊存檔 roster migration，除非之後另行要求。
 
 ## 文件同步

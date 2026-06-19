@@ -3,6 +3,7 @@ import type { League, Team } from "../types/baseball";
 import { createRng, createSeed } from "./random";
 import { generateTeamPlayers } from "./playerGenerator";
 import { buildDefaultLineup, buildStartingRotation, validateMajorRoster } from "./rosterManagement";
+import { generateRegularSeasonSchedule, REGULAR_SEASON_GAMES_PER_TEAM } from "./schedule";
 
 export function createTeam(index: number, seed: number, usedNames: Set<string>): Team {
   const rng = createRng(seed + index * 997);
@@ -50,7 +51,11 @@ export function createLeague(seed = createSeed()): League {
     playerTeamId: teams[0].id,
     teams,
     gamesPlayed: 0,
-    nextOpponentIndex: 0,
+    seasonYear: 1,
+    seasonPhase: "regular",
+    currentGameDay: 1,
+    regularSeasonGamesPerTeam: REGULAR_SEASON_GAMES_PER_TEAM,
+    schedule: generateRegularSeasonSchedule(teams),
     createdAt: new Date().toISOString(),
     gameRecords: [],
     playerSeasonStats: {

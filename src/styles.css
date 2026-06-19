@@ -465,6 +465,42 @@ h3 {
   color: #24412b;
 }
 
+.season-info-grid {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.5fr) minmax(180px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px;
+  padding: 1rem;
+}
+
+.season-info-grid > div,
+.regular-complete-panel {
+  border: 1px solid #d7dfd2;
+  border-radius: 8px;
+  background: #f8faf5;
+  padding: 0.85rem;
+}
+
+.season-info-grid span {
+  display: block;
+  color: #60705f;
+  font-size: 0.82rem;
+  font-weight: 800;
+  margin-bottom: 0.35rem;
+}
+
+.season-info-grid strong {
+  color: #172019;
+}
+
+.regular-complete-panel {
+  margin: 0 1rem 1rem;
+}
+
+.regular-complete-panel h3,
+.regular-complete-panel p {
+  margin-bottom: 0.45rem;
+}
+
 .minor-stats-note {
   margin: -0.2rem 1rem 0.55rem;
   color: #60705f;
@@ -678,7 +714,8 @@ h3 {
   .grid,
   .stat-columns,
   .status-summary,
-  .status-visuals {
+  .status-visuals,
+  .season-info-grid {
     grid-template-columns: 1fr;
   }
 

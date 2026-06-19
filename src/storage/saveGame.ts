@@ -2,6 +2,7 @@ import type { League, Player, Team } from "../types/baseball";
 import { createLeague } from "../game/teamGenerator";
 import { rebuildLineupAndPitchers } from "../game/rosterManagement";
 import { normalizePitcherFatigueState } from "../game/pitcherFatigue";
+import { REGULAR_SEASON_GAMES_PER_TEAM, generateRegularSeasonSchedule } from "../game/schedule";
 
 const SAVE_KEY = "fictional-baseball-manager-mvp";
 
@@ -45,6 +46,10 @@ export function loadOrCreateLeague(): League {
 }
 
 function migrateLeague(league: League): League {
+  if (league.teams.length !== 6) {
+    return createLeague();
+  }
+
   const teams = league.teams.map((team) => migrateTeam(team));
   const pitchingStats = Object.fromEntries(
     Object.entries(league.playerSeasonStats?.pitching ?? {}).map(([playerId, stats]) => [
@@ -60,6 +65,11 @@ function migrateLeague(league: League): League {
   return {
     ...league,
     teams,
+    seasonYear: league.seasonYear ?? 1,
+    seasonPhase: league.seasonPhase ?? "regular",
+    currentGameDay: league.currentGameDay ?? 1,
+    regularSeasonGamesPerTeam: league.regularSeasonGamesPerTeam ?? REGULAR_SEASON_GAMES_PER_TEAM,
+    schedule: league.schedule ?? generateRegularSeasonSchedule(teams),
     gameRecords: league.gameRecords ?? [],
     playerSeasonStats: {
       batting: league.playerSeasonStats?.batting ?? {},

@@ -7,6 +7,13 @@ import { simulateMinorLeagueDay } from "./minorLeagueSimulator";
 import { applyPitcherFatigueForGameDay } from "./pitcherFatigue";
 import { applyGameRecordToSeasonStats, buildPlayedGameRecord } from "./playerStatsPersistence";
 import { advanceRotationIndex } from "./rosterManagement";
+import {
+  REGULAR_SEASON_GAME_DAYS,
+  buildPostseasonPreview,
+  getPlayerScheduledGame,
+  getScheduledGamesForDay,
+  getTeamById,
+} from "./schedule";
 
 export function getPlayerTeam(league: League): Team {
   const team = league.teams.find((candidate) => candidate.id === league.playerTeamId);
@@ -18,9 +25,16 @@ export function getPlayerTeam(league: League): Team {
   return team;
 }
 
-export function getNextOpponent(league: League): Team {
-  const opponents = league.teams.filter((team) => team.id !== league.playerTeamId);
-  return opponents[league.nextOpponentIndex % opponents.length];
+export function getNextOpponent(league: League): Team | null {
+  const playerGame = getPlayerScheduledGame(league);
+
+  if (!playerGame) {
+    return null;
+  }
+
+  const opponentTeamId =
+    playerGame.awayTeamId === league.playerTeamId ? playerGame.homeTeamId : playerGame.awayTeamId;
+  return getTeamById(league, opponentTeamId);
 }
 
 function applyGameToRecords(teams: Team[], result: GameResult): Team[] {
@@ -56,71 +70,95 @@ function advanceRotationsForResult(teams: Team[], result: GameResult): Team[] {
   });
 }
 
-function chooseHomeAway(playerTeam: Team, opponent: Team, gamesPlayed: number): [Team, Team] {
-  return gamesPlayed % 2 === 0 ? [playerTeam, opponent] : [opponent, playerTeam];
-}
+export function playNextGame(league: League, seed = createSeed()): PlayedGameBundle {
+  if (league.seasonPhase !== "regular") {
+    throw new Error("例行賽已結束");
+  }
 
-function simulateIdleTeams(league: League, seed: number, playerTeam: Team, opponent: Team): GameResult | null {
-  const idleTeams = league.teams.filter(
-    (team) => team.id !== playerTeam.id && team.id !== opponent.id,
+  const scheduledGames = getScheduledGamesForDay(league, league.currentGameDay);
+
+  if (scheduledGames.length !== 3) {
+    throw new Error(`第 ${league.currentGameDay} 比賽日賽程不完整`);
+  }
+
+  const simulatedGames = scheduledGames.map((scheduledGame, index) => {
+    const awayTeam = getTeamById(league, scheduledGame.awayTeamId);
+    const homeTeam = getTeamById(league, scheduledGame.homeTeamId);
+    const result = simulateGame(awayTeam, homeTeam, seed + index * 101, {
+      pitcherFatigue: league.pitcherFatigue,
+    });
+
+    return { scheduledGame, result };
+  });
+  const playerScheduledGame = scheduledGames.find(
+    (scheduledGame) =>
+      scheduledGame.awayTeamId === league.playerTeamId || scheduledGame.homeTeamId === league.playerTeamId,
   );
 
-  if (idleTeams.length < 2) {
-    return null;
+  if (!playerScheduledGame) {
+    throw new Error("今日賽程缺少玩家球隊比賽");
   }
 
-  return simulateGame(idleTeams[0], idleTeams[1], seed + 31, {
-    pitcherFatigue: league.pitcherFatigue,
-  });
-}
+  const playerGame = simulatedGames.find(({ scheduledGame }) => scheduledGame.id === playerScheduledGame.id)?.result;
 
-export function playNextGame(league: League, seed = createSeed()): PlayedGameBundle {
-  const playerTeam = getPlayerTeam(league);
-  const opponent = getNextOpponent(league);
-  const [homeTeam, awayTeam] = chooseHomeAway(playerTeam, opponent, league.gamesPlayed);
-  const playerGame = simulateGame(awayTeam, homeTeam, seed, {
-    pitcherFatigue: league.pitcherFatigue,
-  });
-  const aiGame = simulateIdleTeams(league, seed, playerTeam, opponent);
-  let updatedTeams = applyGameToRecords(league.teams, playerGame);
-
-  if (aiGame) {
-    updatedTeams = applyGameToRecords(updatedTeams, aiGame);
+  if (!playerGame) {
+    throw new Error("無法建立玩家球隊比賽");
   }
 
-  updatedTeams = advanceRotationsForResult(updatedTeams, playerGame);
+  const aiGames = simulatedGames
+    .filter(({ scheduledGame }) => scheduledGame.id !== playerScheduledGame.id)
+    .map(({ result }) => result);
+  let updatedTeams = league.teams;
 
-  if (aiGame) {
-    updatedTeams = advanceRotationsForResult(updatedTeams, aiGame);
+  for (const { result } of simulatedGames) {
+    updatedTeams = applyGameToRecords(updatedTeams, result);
+    updatedTeams = advanceRotationsForResult(updatedTeams, result);
   }
 
   const playedAt = new Date().toISOString();
-  const playerGameRecord = buildPlayedGameRecord(playerGame, playedAt);
-  const aiGameRecord = aiGame ? buildPlayedGameRecord(aiGame, playedAt) : null;
   let updatedLeague: League = {
     ...league,
     teams: updatedTeams,
     gamesPlayed: league.gamesPlayed + 1,
-    nextOpponentIndex: league.nextOpponentIndex + 1,
+    currentGameDay: Math.min(league.currentGameDay + 1, REGULAR_SEASON_GAME_DAYS + 1),
+    schedule: league.schedule.map((scheduledGame) => {
+      const simulatedGame = simulatedGames.find(({ scheduledGame: playedGame }) => playedGame.id === scheduledGame.id);
+
+      if (!simulatedGame) {
+        return scheduledGame;
+      }
+
+      return {
+        ...scheduledGame,
+        played: true,
+        resultGameId: simulatedGame.result.id,
+      };
+    }),
   };
 
-  updatedLeague = applyGameRecordToSeasonStats(updatedLeague, playerGameRecord);
-
-  if (aiGameRecord) {
-    updatedLeague = applyGameRecordToSeasonStats(updatedLeague, aiGameRecord);
+  for (const { result } of simulatedGames) {
+    updatedLeague = applyGameRecordToSeasonStats(updatedLeague, buildPlayedGameRecord(result, playedAt));
   }
 
   updatedLeague = applyPitcherFatigueForGameDay(
     updatedLeague,
-    [playerGame, aiGame].filter((result): result is GameResult => Boolean(result)),
+    simulatedGames.map(({ result }) => result),
   );
   updatedLeague = simulateMinorLeagueDay(updatedLeague, seed);
   updatedLeague = applyMinorLeagueDevelopment(updatedLeague, seed);
   updatedLeague = applyAiRosterMoves(updatedLeague, league.playerTeamId, seed);
 
+  if (updatedLeague.currentGameDay > REGULAR_SEASON_GAME_DAYS) {
+    updatedLeague = {
+      ...updatedLeague,
+      seasonPhase: "regularComplete",
+      postseasonPreview: buildPostseasonPreview(updatedLeague),
+    };
+  }
+
   return {
     playerGame,
-    aiGame,
+    aiGames,
     league: updatedLeague,
   };
 }

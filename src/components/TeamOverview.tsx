@@ -9,6 +9,17 @@ import {
 } from "../game/rosterManagement";
 import { buildRosterRecommendations } from "../game/rosterRecommendations";
 import { getPitcherFatigueLabel } from "../game/pitcherFatigue";
+import {
+  REGULAR_SEASON_GAME_DAYS,
+  buildPostseasonPreview,
+  calculateStandings,
+  currentHalfSeason,
+  getPlayerScheduledGame,
+  getScheduledGamesForDay,
+  getTeamById,
+  halfSeasonLabel,
+  scheduleGameLabel,
+} from "../game/schedule";
 import { PlayerTable } from "./PlayerTable";
 import { LeagueStandings } from "./LeagueStandings";
 import { RecentLeagueActivity } from "./RecentLeagueActivity";
@@ -17,7 +28,7 @@ import { RosterRecommendationsPanel } from "./RosterRecommendationsPanel";
 interface TeamOverviewProps {
   league: League;
   playerTeam: Team;
-  nextOpponent: Team;
+  nextOpponent: Team | null;
   onRosterChange: (team: Team) => void;
   onStartGame: () => void;
   onRestartLeague: () => void;
@@ -34,6 +45,11 @@ export function TeamOverview({
   const [selectedMinorPlayerId, setSelectedMinorPlayerId] = useState<string | null>(null);
   const [rosterMessage, setRosterMessage] = useState<string | null>(null);
   const [dismissedRecommendationIds, setDismissedRecommendationIds] = useState<string[]>([]);
+  const todayGames = getScheduledGamesForDay(league);
+  const playerScheduledGame = getPlayerScheduledGame(league);
+  const otherGames = todayGames.filter((game) => game.id !== playerScheduledGame?.id);
+  const currentHalf = currentHalfSeason(Math.min(league.currentGameDay, REGULAR_SEASON_GAME_DAYS));
+  const postseasonPreview = league.postseasonPreview ?? buildPostseasonPreview(league);
   const recommendations = useMemo(
     () =>
       buildRosterRecommendations(league, playerTeam, { limit: 3 }).filter(
@@ -212,17 +228,30 @@ export function TeamOverview({
           <strong>{recordLabel(playerTeam.record)}</strong>
         </div>
         <div>
-          <span>已進行比賽</span>
-          <strong>{league.gamesPlayed}</strong>
+          <span>賽季 / 比賽日</span>
+          <strong>第 {Math.min(league.currentGameDay, REGULAR_SEASON_GAME_DAYS)} / {REGULAR_SEASON_GAME_DAYS} 日</strong>
         </div>
         <div>
-          <span>下一場對戰</span>
-          <strong>{nextOpponent.name}</strong>
+          <span>目前半季</span>
+          <strong>{league.seasonPhase === "regularComplete" ? "例行賽結束" : halfSeasonLabel(currentHalf)}</strong>
         </div>
-        <button className="primary-button" onClick={onStartGame} type="button">
-          開始下一場比賽
+        <button
+          className="primary-button"
+          disabled={league.seasonPhase !== "regular"}
+          onClick={onStartGame}
+          type="button"
+        >
+          {league.seasonPhase === "regular" ? "開始下一場比賽" : "例行賽已結束"}
         </button>
       </section>
+
+      <SeasonInfoPanel
+        league={league}
+        nextOpponent={nextOpponent}
+        otherGames={otherGames}
+        playerScheduledGame={playerScheduledGame}
+        postseasonPreview={postseasonPreview}
+      />
 
       <div className="grid">
         <div>
@@ -255,7 +284,9 @@ export function TeamOverview({
           />
         </div>
         <div>
-          <LeagueStandings teams={league.teams} playerTeamId={playerTeam.id} />
+          <LeagueStandings league={league} playerTeamId={playerTeam.id} title="全年排名" />
+          <LeagueStandings half="first" league={league} playerTeamId={playerTeam.id} title="上半季排名" />
+          <LeagueStandings half="second" league={league} playerTeamId={playerTeam.id} title="下半季排名" />
           <RecentLeagueActivity
             developmentLog={league.developmentLog}
             playerTeamId={playerTeam.id}
@@ -264,6 +295,70 @@ export function TeamOverview({
         </div>
       </div>
     </main>
+  );
+}
+
+function SeasonInfoPanel({
+  league,
+  nextOpponent,
+  otherGames,
+  playerScheduledGame,
+  postseasonPreview,
+}: {
+  league: League;
+  nextOpponent: Team | null;
+  otherGames: ReturnType<typeof getScheduledGamesForDay>;
+  playerScheduledGame: ReturnType<typeof getPlayerScheduledGame>;
+  postseasonPreview?: NonNullable<League["postseasonPreview"]>;
+}) {
+  const firstHalfChampion = postseasonPreview
+    ? getTeamById(league, postseasonPreview.firstHalfChampionTeamId)
+    : null;
+  const secondHalfChampion = postseasonPreview
+    ? getTeamById(league, postseasonPreview.secondHalfChampionTeamId)
+    : null;
+  const annualLeader = calculateStandings(league)[0];
+
+  return (
+    <section className="section season-info-panel">
+      <div className="section-heading">
+        <h2>賽季資訊</h2>
+        <span>六隊例行賽 / 上下半季</span>
+      </div>
+      <div className="season-info-grid">
+        <div>
+          <span>賽季年份</span>
+          <strong>第 {league.seasonYear} 季</strong>
+        </div>
+        <div>
+          <span>玩家下一場</span>
+          <strong>
+            {playerScheduledGame && nextOpponent
+              ? `${playerScheduledGame.homeTeamId === league.playerTeamId ? "主場" : "客場"} vs ${nextOpponent.name}`
+              : "例行賽已結束"}
+          </strong>
+        </div>
+        <div>
+          <span>今日其他比賽</span>
+          <strong>{otherGames.length > 0 ? otherGames.map((game) => scheduleGameLabel(league, game)).join(" / ") : "—"}</strong>
+        </div>
+      </div>
+      {league.seasonPhase === "regularComplete" ? (
+        <div className="regular-complete-panel">
+          <h3>例行賽已結束</h3>
+          <p>全年第一：{annualLeader?.teamName ?? "—"}</p>
+          <p>上半季冠軍：{firstHalfChampion?.name ?? "—"}</p>
+          <p>下半季冠軍：{secondHalfChampion?.name ?? "—"}</p>
+          <p>{postseasonPreview?.description ?? "季後賽資格預覽尚未產生。"}</p>
+          <p>
+            資格隊：
+            {postseasonPreview
+              ? postseasonPreview.qualifiers.map((teamId) => getTeamById(league, teamId).name).join("、")
+              : "—"}
+          </p>
+        </div>
+      ) : null}
+    </section>
   );
 }
 

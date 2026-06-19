@@ -18,6 +18,10 @@ export default function App() {
   const nextOpponent = useMemo(() => getNextOpponent(league), [league]);
 
   const handleStartGame = () => {
+    if (league.seasonPhase !== "regular") {
+      return;
+    }
+
     const bundle = playNextGame(league);
     setPendingLeague(bundle.league);
     setCommittedResultId(null);
