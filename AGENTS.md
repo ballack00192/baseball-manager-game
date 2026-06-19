@@ -26,7 +26,7 @@
 - 球隊總覽頁主要卡片應支援一致的展開 / 縮起 UI；縮起內容時不得 unmount 會造成草稿狀態遺失的編輯元件。
 - 先發陣容編輯應使用草稿狀態，只有玩家按「儲存陣容」且驗證通過後才可更新正式 `team.lineup`。
 - 拖曳式 lineup UI 不得繞過 roster / lineup validation，也不得在有 pendingLeague 的播放未提交狀態下修改正式 lineup。
-- 先發陣容的一軍野手池應維持獨立垂直卷軸，讓底部球員仍可拖曳到打線前段。
+- 先發陣容的一軍野手池與打線草稿應維持各自獨立垂直卷軸，讓底部球員仍可拖曳到任一棒次，且不得因此改動 lineup validation、DH、相容守位或 pendingLeague 流程。
 - 紀錄館 / 生涯歷年紀錄頁只能讀取 `League` 既有歷史與生涯資料，不得在查詢或切換篩選時修改 league state。
 - 紀錄館 helper 應處理缺少 season summary、award history 或 career stats 的舊資料，空資料要顯示空狀態而不是 crash。
 - 賽季 UI 應以正式 `schedule` 與 `currentGameDay` 顯示下一場、今日其他比賽、上下半季與例行賽結束資訊，不得再以 `nextOpponentIndex` 作為主要賽程來源。

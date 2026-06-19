@@ -97,7 +97,7 @@
 30. 比賽引擎必須使用 `team.lineup` 陣列順序作為 1～9 棒，不得為比賽重新打亂玩家手動棒次。
 31. 有 pendingLeague 或玩家比賽播放尚未提交時，不得修改正式 lineup。
 32. 球隊總覽卡片展開 / 縮起只屬於 UI 狀態，不得改變球員資料、升降、比賽、no-spoiler 或 pendingLeague 流程。
-33. 縮起卡片不得清除卡片內部草稿狀態；先發陣容的一軍野手池應保有獨立垂直卷軸以支援拖曳操作。
+33. 縮起卡片不得清除卡片內部草稿狀態；先發陣容的一軍野手池與打線草稿應保有各自獨立垂直卷軸以支援拖曳操作，且不得因此改動 lineup validation、DH、相容守位、pendingLeague、`GameResult` 或比賽模擬流程。
 34. 紀錄館 / 生涯歷年紀錄頁只能讀取歷史資料與 career stats，不得修改 league state，也不得觸發獎項重算或能力成長。
 35. 紀錄館 UI 查詢不得改 no-spoiler、pendingLeague、`GameResult` 或比賽模擬邏輯。
 36. 升降建議卡片的確認交換是玩家明確操作，不是自動升降；關閉建議只影響 UI，不得改 `rosterStatus`。

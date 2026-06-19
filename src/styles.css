@@ -624,9 +624,6 @@ h3 {
 .lineup-row-list {
   display: grid;
   gap: 8px;
-}
-
-.lineup-player-list {
   max-height: 420px;
   overflow-y: auto;
   padding-right: 0.25rem;
@@ -1112,7 +1109,8 @@ h3 {
     max-height: 260px;
   }
 
-  .lineup-player-list {
+  .lineup-player-list,
+  .lineup-row-list {
     max-height: 320px;
   }
 
