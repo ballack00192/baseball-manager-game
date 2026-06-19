@@ -89,10 +89,13 @@
 30. 不得回到單一投手完投假設；GameResult、逐場與賽季統計必須支援多投手。
 31. CP 只能在簡化救援情境優先登板，不得在平手、落後或大幅領先時為了救援點亂上。
 32. `pitchingChange` event 不得破壞 visibleEvents 揭露流程，未播放到事件前不得顯示新投手已登板。
-33. 不得為本階段加入賽季疲勞、休息天數或玩家手動換投。
+33. 本階段投手疲勞是賽季狀態，不是球員原始能力；疲勞只能作為比賽計算 penalty，不得直接改 Player 的 stuff/control/movement/stamina。
 34. 再見勝時，勝投通常給主隊最後半局前實際投球的 pitcher of record；敗投應給超前分的 responsiblePitcher。
 35. 繼承跑者的 responsiblePitcher 不得在換投或跑者推進時遺失，否則會造成敗投與失分歸屬錯誤。
 36. 修正投手 DEC 不得改 no-spoiler、`eventCursor`、`visibleEvents` 或 pendingLeague 保存流程。
+37. 重新播放同一場不得重複累積 pitcher fatigue；fatigue 只能隨 pendingLeague 在播放完成後保存。
+38. 不得為疲勞功能改勝敗投 / HLD / SV 主判定或 responsiblePitcher 邏輯。
+39. 本階段不做傷病、完整休息天數限制、跳過疲勞先發、牛棚排序 UI 或玩家手動換投。
 
 ## MVP 範圍
 

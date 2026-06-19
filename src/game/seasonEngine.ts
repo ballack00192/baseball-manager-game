@@ -4,6 +4,7 @@ import { simulateGame } from "./gameEngine";
 import { applyAiRosterMoves } from "./aiRosterManagement";
 import { applyMinorLeagueDevelopment } from "./minorLeagueDevelopment";
 import { simulateMinorLeagueDay } from "./minorLeagueSimulator";
+import { applyPitcherFatigueForGameDay } from "./pitcherFatigue";
 import { applyGameRecordToSeasonStats, buildPlayedGameRecord } from "./playerStatsPersistence";
 import { advanceRotationIndex } from "./rosterManagement";
 
@@ -68,14 +69,18 @@ function simulateIdleTeams(league: League, seed: number, playerTeam: Team, oppon
     return null;
   }
 
-  return simulateGame(idleTeams[0], idleTeams[1], seed + 31);
+  return simulateGame(idleTeams[0], idleTeams[1], seed + 31, {
+    pitcherFatigue: league.pitcherFatigue,
+  });
 }
 
 export function playNextGame(league: League, seed = createSeed()): PlayedGameBundle {
   const playerTeam = getPlayerTeam(league);
   const opponent = getNextOpponent(league);
   const [homeTeam, awayTeam] = chooseHomeAway(playerTeam, opponent, league.gamesPlayed);
-  const playerGame = simulateGame(awayTeam, homeTeam, seed);
+  const playerGame = simulateGame(awayTeam, homeTeam, seed, {
+    pitcherFatigue: league.pitcherFatigue,
+  });
   const aiGame = simulateIdleTeams(league, seed, playerTeam, opponent);
   let updatedTeams = applyGameToRecords(league.teams, playerGame);
 
@@ -105,6 +110,10 @@ export function playNextGame(league: League, seed = createSeed()): PlayedGameBun
     updatedLeague = applyGameRecordToSeasonStats(updatedLeague, aiGameRecord);
   }
 
+  updatedLeague = applyPitcherFatigueForGameDay(
+    updatedLeague,
+    [playerGame, aiGame].filter((result): result is GameResult => Boolean(result)),
+  );
   updatedLeague = simulateMinorLeagueDay(updatedLeague, seed);
   updatedLeague = applyMinorLeagueDevelopment(updatedLeague, seed);
   updatedLeague = applyAiRosterMoves(updatedLeague, league.playerTeamId, seed);

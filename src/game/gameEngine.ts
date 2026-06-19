@@ -7,6 +7,7 @@ import type {
   HalfInningSide,
   LineupPlayerIdentity,
   PitcherGameStats,
+  PitcherFatigueState,
   PitchingChangeReason,
   PitcherPosition,
   PitchResult,
@@ -21,6 +22,11 @@ import { createBatterStats, createPitcherStats } from "./statCalculator";
 import { clamp, createRng, type Rng } from "./random";
 import { rebuildLineupAndPitchers, validateMajorRoster } from "./rosterManagement";
 import { assignPitchingDecisions, type PitchingDecisionAppearance } from "./pitchingDecisions";
+import {
+  getDefaultPitcherFatigue,
+  getPitcherFatiguePenalty,
+  getPitcherRestStatus,
+} from "./pitcherFatigue";
 
 interface BaseState {
   first: BaseRunnerState | null;
@@ -59,6 +65,7 @@ interface AdvancementResult {
 interface PitchingAppearanceState {
   pitcher: Player;
   stats: PitcherGameStats;
+  seasonFatigue: PitcherFatigueState;
   pitches: number;
   battersFaced: number;
   runsAllowedThisAppearance: number;
@@ -77,6 +84,11 @@ interface PitchingTeamState {
   current: PitchingAppearanceState;
   appearances: PitchingAppearanceState[];
   usedPitcherIds: Set<string>;
+  pitcherFatigue: Record<string, PitcherFatigueState>;
+}
+
+interface SimulateGameOptions {
+  pitcherFatigue?: Record<string, PitcherFatigueState>;
 }
 
 const hitResults: PlateAppearanceResult[] = ["single", "double", "triple", "homerun"];
@@ -114,6 +126,13 @@ function createPitcherGameStats(team: Team, pitcher: Player): PitcherGameStats {
   return createPitcherStats(team, pitcher)[0];
 }
 
+function pitcherSeasonFatigue(
+  pitcherFatigue: Record<string, PitcherFatigueState> | undefined,
+  pitcher: Player,
+): PitcherFatigueState {
+  return pitcherFatigue?.[pitcher.id] ?? getDefaultPitcherFatigue(pitcher.id);
+}
+
 function leadForTeam(team: Team, awayLine: TeamGameLine, homeLine: TeamGameLine): number {
   return team.id === awayLine.teamId
     ? awayLine.runs - homeLine.runs
@@ -132,11 +151,13 @@ function createPitchingState(
   half: HalfInningSide,
   awayLine: TeamGameLine,
   homeLine: TeamGameLine,
+  pitcherFatigue: Record<string, PitcherFatigueState> = {},
 ): PitchingTeamState {
   const stats = createPitcherGameStats(team, starter);
   const current: PitchingAppearanceState = {
     pitcher: starter,
     stats,
+    seasonFatigue: pitcherSeasonFatigue(pitcherFatigue, starter),
     pitches: 0,
     battersFaced: 0,
     runsAllowedThisAppearance: 0,
@@ -153,36 +174,96 @@ function createPitchingState(
     current,
     appearances: [current],
     usedPitcherIds: new Set([starter.id]),
+    pitcherFatigue,
   };
 }
 
-function pitchLimits(pitcher: Player): { softLimit: number; hardLimit: number } {
+function pitchLimits(appearance: PitchingAppearanceState): { softLimit: number; hardLimit: number } {
+  const pitcher = appearance.pitcher;
+  const multiplier = fatigueLimitMultiplier(appearance.seasonFatigue);
+  let limits: { softLimit: number; hardLimit: number };
+
   if (pitcher.position === "SP") {
     const softLimit = 75 + pitcher.stamina * 0.35;
-    return { softLimit, hardLimit: softLimit + 20 };
-  }
-
-  if (pitcher.position === "CP") {
+    limits = { softLimit, hardLimit: softLimit + 20 };
+  } else if (pitcher.position === "CP") {
     const softLimit = 18 + pitcher.stamina * 0.1;
-    return { softLimit, hardLimit: softLimit + 10 };
+    limits = { softLimit, hardLimit: softLimit + 10 };
+  } else {
+    const softLimit = 20 + pitcher.stamina * 0.12;
+    limits = { softLimit, hardLimit: softLimit + 12 };
   }
 
-  const softLimit = 20 + pitcher.stamina * 0.12;
-  return { softLimit, hardLimit: softLimit + 12 };
+  return {
+    softLimit: limits.softLimit * multiplier,
+    hardLimit: limits.hardLimit * multiplier,
+  };
 }
 
 function fatigueLevel(appearance: PitchingAppearanceState): number {
-  const { softLimit, hardLimit } = pitchLimits(appearance.pitcher);
+  const { softLimit, hardLimit } = pitchLimits(appearance);
+  const seasonPenalty = getPitcherFatiguePenalty(appearance.seasonFatigue);
 
   if (appearance.pitches <= softLimit) {
-    return 0;
+    return seasonPenalty;
   }
 
-  return clamp((appearance.pitches - softLimit) / Math.max(1, hardLimit - softLimit), 0, 1.2);
+  return clamp(seasonPenalty + (appearance.pitches - softLimit) / Math.max(1, hardLimit - softLimit), 0, 1.5);
 }
 
 function relieverScore(player: Player): number {
   return player.stuff * 0.35 + player.control * 0.3 + player.movement * 0.25 + player.stamina * 0.1;
+}
+
+function fatigueLimitMultiplier(state: PitcherFatigueState): number {
+  const status = getPitcherRestStatus(state);
+
+  if (status === "fresh") {
+    return 1;
+  }
+
+  if (status === "available") {
+    return 0.9;
+  }
+
+  if (status === "tired") {
+    return 0.75;
+  }
+
+  return 0.6;
+}
+
+function fatigueSelectionPenalty(state: PitcherFatigueState): number {
+  const status = getPitcherRestStatus(state);
+
+  if (status === "available") {
+    return 5;
+  }
+
+  if (status === "tired") {
+    return 18;
+  }
+
+  if (status === "exhausted") {
+    return 40;
+  }
+
+  return 0;
+}
+
+function bullpenScore(state: PitchingTeamState, player: Player): number {
+  return relieverScore(player) - fatigueSelectionPenalty(pitcherSeasonFatigue(state.pitcherFatigue, player));
+}
+
+function sortByBullpenAvailability(state: PitchingTeamState, players: Player[]): Player[] {
+  return [...players].sort((a, b) => bullpenScore(state, b) - bullpenScore(state, a));
+}
+
+function nonExhaustedFirst(state: PitchingTeamState, players: Player[]): Player[] {
+  const sorted = sortByBullpenAvailability(state, players);
+  const usable = sorted.filter((player) => getPitcherRestStatus(pitcherSeasonFatigue(state.pitcherFatigue, player)) !== "exhausted");
+  const exhausted = sorted.filter((player) => getPitcherRestStatus(pitcherSeasonFatigue(state.pitcherFatigue, player)) === "exhausted");
+  return [...usable, ...exhausted];
 }
 
 function availablePitchers(state: PitchingTeamState, role: "SP" | "RP" | "CP" | "ANY"): Player[] {
@@ -197,26 +278,36 @@ function availablePitchers(state: PitchingTeamState, role: "SP" | "RP" | "CP" | 
 
 function chooseReliever(state: PitchingTeamState, preferCloser: boolean): Player | null {
   if (preferCloser) {
-    const closer = availablePitchers(state, "CP").sort((a, b) => relieverScore(b) - relieverScore(a))[0];
+    const closer = nonExhaustedFirst(state, availablePitchers(state, "CP"))[0];
+
+    if (closer && getPitcherRestStatus(pitcherSeasonFatigue(state.pitcherFatigue, closer)) !== "exhausted") {
+      return closer;
+    }
+
+    const restedReliever = nonExhaustedFirst(state, availablePitchers(state, "RP"))[0];
+
+    if (restedReliever) {
+      return restedReliever;
+    }
 
     if (closer) {
       return closer;
     }
   }
 
-  const reliever = availablePitchers(state, "RP").sort((a, b) => relieverScore(b) - relieverScore(a))[0];
+  const reliever = nonExhaustedFirst(state, availablePitchers(state, "RP"))[0];
 
   if (reliever) {
     return reliever;
   }
 
-  const closer = availablePitchers(state, "CP").sort((a, b) => relieverScore(b) - relieverScore(a))[0];
+  const closer = nonExhaustedFirst(state, availablePitchers(state, "CP"))[0];
 
   if (closer) {
     return closer;
   }
 
-  return availablePitchers(state, "SP").sort((a, b) => relieverScore(b) - relieverScore(a))[0] ?? null;
+  return nonExhaustedFirst(state, availablePitchers(state, "SP"))[0] ?? null;
 }
 
 function shouldChangePitcher(
@@ -227,7 +318,7 @@ function shouldChangePitcher(
   awayLine: TeamGameLine,
   homeLine: TeamGameLine,
 ): { shouldChange: boolean; reason: PitchingChangeReason; preferCloser: boolean } {
-  const { softLimit, hardLimit } = pitchLimits(appearance.pitcher);
+  const { softLimit, hardLimit } = pitchLimits(appearance);
   const lead = leadForTeam(defensiveTeam, awayLine, homeLine);
   const saveSituation = isSaveSituationForTeam(defensiveTeam, inning, awayLine, homeLine);
   const outsInAppearance = appearance.stats.outsPitched;
@@ -326,6 +417,7 @@ function changePitcher(
   const nextAppearance: PitchingAppearanceState = {
     pitcher: toPitcher,
     stats,
+    seasonFatigue: pitcherSeasonFatigue(state.pitcherFatigue, toPitcher),
     pitches: 0,
     battersFaced: 0,
     runsAllowedThisAppearance: 0,
@@ -1278,7 +1370,12 @@ function ensureInningSlots(line: TeamGameLine, innings: number): void {
   }
 }
 
-export function simulateGame(awayTeam: Team, homeTeam: Team, seed: number): GameResult {
+export function simulateGame(
+  awayTeam: Team,
+  homeTeam: Team,
+  seed: number,
+  options: SimulateGameOptions = {},
+): GameResult {
   const awayRosterError = validateMajorRoster(awayTeam);
   const homeRosterError = validateMajorRoster(homeTeam);
 
@@ -1297,8 +1394,24 @@ export function simulateGame(awayTeam: Team, homeTeam: Team, seed: number): Game
   const homePitcher = getStarter(homeTeam);
   const awayBattingStats = createBatterStats(awayTeam);
   const homeBattingStats = createBatterStats(homeTeam);
-  const awayPitchingState = createPitchingState(awayTeam, awayPitcher, 1, "bottom", awayLine, homeLine);
-  const homePitchingState = createPitchingState(homeTeam, homePitcher, 1, "top", awayLine, homeLine);
+  const awayPitchingState = createPitchingState(
+    awayTeam,
+    awayPitcher,
+    1,
+    "bottom",
+    awayLine,
+    homeLine,
+    options.pitcherFatigue,
+  );
+  const homePitchingState = createPitchingState(
+    homeTeam,
+    homePitcher,
+    1,
+    "top",
+    awayLine,
+    homeLine,
+    options.pitcherFatigue,
+  );
   const awayBatterMap = new Map(awayBattingStats.map((stats) => [stats.playerId, stats]));
   const homeBatterMap = new Map(homeBattingStats.map((stats) => [stats.playerId, stats]));
   const playByPlay: PlayLog[] = [];

@@ -6,6 +6,7 @@ export type PlaybackMode = "halfInning" | "pitch";
 export type PlaybackSpeed = "slow" | "normal" | "fast" | "instant";
 export type PitchingDecision = "W" | "L" | "ND" | "SV" | "HLD";
 export type RosterStatus = "major" | "minor";
+export type PitcherRestStatus = "fresh" | "available" | "tired" | "exhausted";
 export type DevelopmentAttribute =
   | "contact"
   | "power"
@@ -136,8 +137,18 @@ export interface League {
     batting: Record<string, MinorLeagueSeasonBattingStats>;
     pitching: Record<string, MinorLeagueSeasonPitchingStats>;
   };
+  pitcherFatigue: Record<string, PitcherFatigueState>;
   developmentLog: DevelopmentLogEntry[];
   rosterTransactionLog: RosterTransactionLogEntry[];
+}
+
+export interface PitcherFatigueState {
+  playerId: string;
+  fatigue: number;
+  restDays: number;
+  pitchesLastGame: number;
+  lastPitchedGame?: number;
+  consecutiveGames: number;
 }
 
 export interface DevelopmentLogEntry {

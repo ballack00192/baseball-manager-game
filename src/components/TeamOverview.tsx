@@ -206,6 +206,7 @@ export function TeamOverview({
             onPitcherRoleChange={handlePitcherRoleChange}
             onSwapWithMajor={handleSwap}
             pitchingStats={league.playerSeasonStats.pitching}
+            pitcherFatigue={league.pitcherFatigue}
             players={playerTeam.players}
             rosterMessage={rosterMessage}
             selectedMinorPlayerId={selectedMinorPlayerId}

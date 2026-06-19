@@ -99,7 +99,10 @@
 - 投手 W / L 不得以「勝隊投球局數最多」或「敗隊失分最多」作為主要判定；必須依最後領先事件、勝隊 pitcher of record 與超前分 responsiblePitcher 判定。
 - 繼承跑者得分時，失分與敗投責任必須保留在跑者上壘時的 responsiblePitcher，不得改算給現任投手。
 - SV / HLD 不得與 W 衝突，Live 階段不得提前劇透最終 DEC。
-- 本階段不得實作賽季疲勞、休息天數或玩家手動換投。
+- `pitcherFatigue` 是 `League` 層級賽季狀態，不得塞進 `Player` 原始能力。
+- Game engine 只能讀取 pitcher fatigue 作為比賽計算 penalty，不得直接修改 fatigue，也不得改動球員原始 stuff/control/movement/stamina。
+- Pitcher fatigue 更新必須走 pendingLeague / playback complete 提交流程，不得破壞 no-spoiler 或 localStorage 保存時機。
+- 本階段只做疲勞與可用性 penalty，不做傷病、完整休息天數限制、牛棚排序 UI 或玩家手動換投。
 - 本階段不用做舊存檔 roster migration，除非之後另行要求。
 
 ## 文件同步

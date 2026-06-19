@@ -1,6 +1,7 @@
 import type { League, Player, Team } from "../types/baseball";
 import { createLeague } from "../game/teamGenerator";
 import { rebuildLineupAndPitchers } from "../game/rosterManagement";
+import { normalizePitcherFatigueState } from "../game/pitcherFatigue";
 
 const SAVE_KEY = "fictional-baseball-manager-mvp";
 
@@ -68,6 +69,12 @@ function migrateLeague(league: League): League {
       batting: league.minorLeagueSeasonStats?.batting ?? {},
       pitching: league.minorLeagueSeasonStats?.pitching ?? {},
     },
+    pitcherFatigue: Object.fromEntries(
+      Object.entries(league.pitcherFatigue ?? {}).map(([playerId, state]) => [
+        playerId,
+        normalizePitcherFatigueState(state, playerId),
+      ]),
+    ),
     developmentLog: league.developmentLog ?? [],
     rosterTransactionLog: league.rosterTransactionLog ?? [],
   };

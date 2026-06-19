@@ -3,11 +3,15 @@ import type {
   MinorLeagueSeasonBattingStats,
   MinorLeagueSeasonPitchingStats,
   Player,
+  PitcherFatigueState,
   PitcherPosition,
   PlayerSeasonBattingStats,
   PlayerSeasonPitchingStats,
 } from "../types/baseball";
 import { getRosterLockRemaining } from "../game/rosterManagement";
+import {
+  getPitcherFatigueLabel,
+} from "../game/pitcherFatigue";
 import { formatInningsPitched } from "../game/statCalculator";
 import {
   type BattingRateStats,
@@ -27,6 +31,7 @@ interface PlayerTableProps {
   pitchingStats: Record<string, PlayerSeasonPitchingStats>;
   minorBattingStats: Record<string, MinorLeagueSeasonBattingStats>;
   minorPitchingStats: Record<string, MinorLeagueSeasonPitchingStats>;
+  pitcherFatigue: Record<string, PitcherFatigueState>;
   selectedMinorPlayerId: string | null;
   rosterMessage: string | null;
   currentGamesPlayed: number;
@@ -42,6 +47,7 @@ export function PlayerTable({
   pitchingStats,
   minorBattingStats,
   minorPitchingStats,
+  pitcherFatigue,
   selectedMinorPlayerId,
   rosterMessage,
   currentGamesPlayed,
@@ -98,6 +104,7 @@ export function PlayerTable({
         pitchingStats={pitchingStats}
         players={majorPitchers}
         onPitcherRoleChange={onPitcherRoleChange}
+        pitcherFatigue={pitcherFatigue}
         renderAction={(player) =>
           selectedMinorPlayer?.role === "pitcher" ? (
             <RosterAction
@@ -131,6 +138,7 @@ export function PlayerTable({
         pitchingStats={minorPitchingStats}
         players={minorPitchers}
         onPitcherRoleChange={onPitcherRoleChange}
+        pitcherFatigue={pitcherFatigue}
         renderAction={(player) => (
           <RosterAction
             currentGamesPlayed={currentGamesPlayed}
@@ -237,12 +245,14 @@ function BatterTable({
 function PitcherTable({
   players,
   pitchingStats,
+  pitcherFatigue,
   onPitcherRoleChange,
   renderAction,
   showPitchingRecord = true,
 }: {
   players: Player[];
   pitchingStats: Record<string, PitchingRateStats>;
+  pitcherFatigue: Record<string, PitcherFatigueState>;
   onPitcherRoleChange: (playerId: string, position: PitcherPosition) => void;
   renderAction: (player: Player) => ReactNode;
   showPitchingRecord?: boolean;
@@ -266,6 +276,9 @@ function PitcherTable({
               <th>K/BB</th>
               <th>投球數</th>
               <th>好球率</th>
+              <th>狀態</th>
+              <th>最近</th>
+              <th>連投</th>
               <th title="尚未記錄守備機會">守備率</th>
               <th>角色調整</th>
               <th>操作</th>
@@ -275,6 +288,14 @@ function PitcherTable({
             {players.map((player) => {
               const stats = pitchingStats[player.id];
               const rates = calculatePitcherRates(stats);
+              const fatigue = {
+                playerId: player.id,
+                fatigue: pitcherFatigue[player.id]?.fatigue ?? 0,
+                restDays: pitcherFatigue[player.id]?.restDays ?? 0,
+                pitchesLastGame: pitcherFatigue[player.id]?.pitchesLastGame ?? 0,
+                lastPitchedGame: pitcherFatigue[player.id]?.lastPitchedGame,
+                consecutiveGames: pitcherFatigue[player.id]?.consecutiveGames ?? 0,
+              };
 
               return (
                 <tr key={player.id}>
@@ -304,6 +325,9 @@ function PitcherTable({
                   <td className="numeric-cell">
                     {rates.strikeRate === null ? "—" : formatPercent(rates.strikeRate)}
                   </td>
+                  <td title={pitcherFatigueTooltip(fatigue)}>{getPitcherFatigueLabel(fatigue)}</td>
+                  <td className="numeric-cell">{fatigue.pitchesLastGame}</td>
+                  <td className="numeric-cell">{fatigue.consecutiveGames}</td>
                   <td className="numeric-cell" title="尚未記錄守備機會">
                     —
                   </td>
@@ -357,5 +381,15 @@ function pitcherTooltip(player: Player): string {
     `守備：${player.defense}`,
     `潛力：${player.potential}`,
     `投球慣用：${player.throwingHand}`,
+  ].join("\n");
+}
+
+function pitcherFatigueTooltip(state: PitcherFatigueState): string {
+  return [
+    `疲勞值：${state.fatigue.toFixed(1)}`,
+    `休息場數：${state.restDays}`,
+    `最近投球數：${state.pitchesLastGame}`,
+    `連續登板：${state.consecutiveGames}`,
+    `最近登板場次：${state.lastPitchedGame ?? "—"}`,
   ].join("\n");
 }
