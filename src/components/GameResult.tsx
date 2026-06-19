@@ -740,6 +740,18 @@ function buildLivePitchingStats({
       continue;
     }
 
+    if (event.type === "runScored") {
+      const row = getLivePitcherRow(
+        rows,
+        event.responsiblePitcherId,
+        event.responsiblePitcherName,
+        event.responsiblePitcherTeamId,
+      );
+      row.R += 1;
+      row.ER += 1;
+      continue;
+    }
+
     if (event.type !== "plateAppearanceResult") {
       continue;
     }
@@ -763,8 +775,6 @@ function buildLivePitchingStats({
       row.SO += 1;
     }
 
-    row.R += event.runsScored;
-    row.ER += event.runsScored;
   }
 
   return rowsByTeam(rows, awayTeamId, homeTeamId);

@@ -110,8 +110,6 @@ export function buildPlayedGameRecord(
       }
 
       battingRow.RBI += event.runsScored;
-      pitchingRow.R += event.runsScored;
-      pitchingRow.ER += event.runsScored;
       pitchingRow.outsPitched += Math.max(0, event.outsAfter - event.outsBefore);
     }
 
@@ -139,6 +137,21 @@ export function buildPlayedGameRecord(
 
       battingRow.R += 1;
       baserunningRow.R += 1;
+
+      const responsiblePitchingRow = getPitchingRow(
+        pitchingRows,
+        {
+          playerId: event.responsiblePitcherId,
+          playerName: event.responsiblePitcherName,
+          teamId: event.responsiblePitcherTeamId,
+        },
+        result,
+        playedAt,
+        false,
+      );
+
+      responsiblePitchingRow.R += 1;
+      responsiblePitchingRow.ER += 1;
     }
   }
 

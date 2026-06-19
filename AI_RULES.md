@@ -90,6 +90,9 @@
 31. CP 只能在簡化救援情境優先登板，不得在平手、落後或大幅領先時為了救援點亂上。
 32. `pitchingChange` event 不得破壞 visibleEvents 揭露流程，未播放到事件前不得顯示新投手已登板。
 33. 不得為本階段加入賽季疲勞、休息天數或玩家手動換投。
+34. 再見勝時，勝投通常給主隊最後半局前實際投球的 pitcher of record；敗投應給超前分的 responsiblePitcher。
+35. 繼承跑者的 responsiblePitcher 不得在換投或跑者推進時遺失，否則會造成敗投與失分歸屬錯誤。
+36. 修正投手 DEC 不得改 no-spoiler、`eventCursor`、`visibleEvents` 或 pendingLeague 保存流程。
 
 ## MVP 範圍
 

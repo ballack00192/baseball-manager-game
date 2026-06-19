@@ -8,7 +8,7 @@ import type {
   LineupPlayerIdentity,
   PitcherGameStats,
   PitchingChangeReason,
-  PitchingDecision,
+  PitcherPosition,
   PitchResult,
   PlateAppearanceResult,
   PlayLog,
@@ -20,11 +20,19 @@ import type {
 import { createBatterStats, createPitcherStats } from "./statCalculator";
 import { clamp, createRng, type Rng } from "./random";
 import { rebuildLineupAndPitchers, validateMajorRoster } from "./rosterManagement";
+import { assignPitchingDecisions, type PitchingDecisionAppearance } from "./pitchingDecisions";
 
 interface BaseState {
-  first: Player | null;
-  second: Player | null;
-  third: Player | null;
+  first: BaseRunnerState | null;
+  second: BaseRunnerState | null;
+  third: BaseRunnerState | null;
+}
+
+interface BaseRunnerState {
+  runner: Player;
+  responsiblePitcherId: string;
+  responsiblePitcherName: string;
+  responsiblePitcherTeamId: string;
 }
 
 interface HalfContext {
@@ -45,7 +53,7 @@ interface HalfContext {
 
 interface AdvancementResult {
   bases: BaseState;
-  scored: Player[];
+  scored: BaseRunnerState[];
 }
 
 interface PitchingAppearanceState {
@@ -506,41 +514,50 @@ function chooseBallInPlayOutcome(
   return rng.chance(groundoutChance) ? "groundout" : "flyout";
 }
 
-function walkAdvance(bases: BaseState, batter: Player): AdvancementResult {
-  const scored: Player[] = [];
+function createRunnerState(batter: Player, appearance: PitchingAppearanceState, team: Team): BaseRunnerState {
+  return {
+    runner: batter,
+    responsiblePitcherId: appearance.pitcher.id,
+    responsiblePitcherName: appearance.pitcher.name,
+    responsiblePitcherTeamId: team.id,
+  };
+}
+
+function walkAdvance(bases: BaseState, batterRunner: BaseRunnerState): AdvancementResult {
+  const scored: BaseRunnerState[] = [];
   const next: BaseState = { ...bases };
 
   if (bases.first && bases.second && bases.third) {
     scored.push(bases.third);
     next.third = bases.second;
     next.second = bases.first;
-    next.first = batter;
+    next.first = batterRunner;
     return { bases: next, scored };
   }
 
   if (bases.first && bases.second) {
     next.third = bases.second;
     next.second = bases.first;
-    next.first = batter;
+    next.first = batterRunner;
     return { bases: next, scored };
   }
 
   if (bases.first) {
     next.second = bases.first;
-    next.first = batter;
+    next.first = batterRunner;
     return { bases: next, scored };
   }
 
-  next.first = batter;
+  next.first = batterRunner;
   return { bases: next, scored };
 }
 
-function speedChance(player: Player, baseChance: number): number {
-  return clamp(baseChance + (player.speed - 60) * 0.004, 0.18, 0.9);
+function speedChance(runner: BaseRunnerState, baseChance: number): number {
+  return clamp(baseChance + (runner.runner.speed - 60) * 0.004, 0.18, 0.9);
 }
 
-function singleAdvance(bases: BaseState, batter: Player, rng: Rng): AdvancementResult {
-  const scored: Player[] = [];
+function singleAdvance(bases: BaseState, batterRunner: BaseRunnerState, rng: Rng): AdvancementResult {
+  const scored: BaseRunnerState[] = [];
   const next = emptyBases();
 
   if (bases.third) {
@@ -563,12 +580,12 @@ function singleAdvance(bases: BaseState, batter: Player, rng: Rng): AdvancementR
     }
   }
 
-  next.first = batter;
+  next.first = batterRunner;
   return { bases: next, scored };
 }
 
-function doubleAdvance(bases: BaseState, batter: Player, rng: Rng): AdvancementResult {
-  const scored: Player[] = [];
+function doubleAdvance(bases: BaseState, batterRunner: BaseRunnerState, rng: Rng): AdvancementResult {
+  const scored: BaseRunnerState[] = [];
   const next = emptyBases();
 
   if (bases.third) {
@@ -587,28 +604,28 @@ function doubleAdvance(bases: BaseState, batter: Player, rng: Rng): AdvancementR
     }
   }
 
-  next.second = batter;
+  next.second = batterRunner;
   return { bases: next, scored };
 }
 
-function tripleAdvance(bases: BaseState, batter: Player): AdvancementResult {
-  const scored = [bases.first, bases.second, bases.third].filter((player): player is Player =>
-    Boolean(player),
+function tripleAdvance(bases: BaseState, batterRunner: BaseRunnerState): AdvancementResult {
+  const scored = [bases.third, bases.second, bases.first].filter((runner): runner is BaseRunnerState =>
+    Boolean(runner),
   );
 
   return {
     bases: {
       first: null,
       second: null,
-      third: batter,
+      third: batterRunner,
     },
     scored,
   };
 }
 
-function homerunAdvance(bases: BaseState, batter: Player): AdvancementResult {
-  const scored = [bases.first, bases.second, bases.third, batter].filter(
-    (player): player is Player => Boolean(player),
+function homerunAdvance(bases: BaseState, batterRunner: BaseRunnerState): AdvancementResult {
+  const scored = [bases.third, bases.second, bases.first, batterRunner].filter(
+    (runner): runner is BaseRunnerState => Boolean(runner),
   );
 
   return {
@@ -621,19 +638,23 @@ function applyBaserunning(
   result: PlateAppearanceResult,
   bases: BaseState,
   batter: Player,
+  appearance: PitchingAppearanceState,
+  pitchingTeam: Team,
   rng: Rng,
 ): AdvancementResult {
+  const batterRunner = createRunnerState(batter, appearance, pitchingTeam);
+
   switch (result) {
     case "walk":
-      return walkAdvance(bases, batter);
+      return walkAdvance(bases, batterRunner);
     case "single":
-      return singleAdvance(bases, batter, rng);
+      return singleAdvance(bases, batterRunner, rng);
     case "double":
-      return doubleAdvance(bases, batter, rng);
+      return doubleAdvance(bases, batterRunner, rng);
     case "triple":
-      return tripleAdvance(bases, batter);
+      return tripleAdvance(bases, batterRunner);
     case "homerun":
-      return homerunAdvance(bases, batter);
+      return homerunAdvance(bases, batterRunner);
     default:
       return { bases, scored: [] };
   }
@@ -713,9 +734,9 @@ function cloneBases(bases: BaseState): BaseState {
 
 function basesSnapshot(bases: BaseState): BaseSnapshot {
   return {
-    first: bases.first?.name ?? null,
-    second: bases.second?.name ?? null,
-    third: bases.third?.name ?? null,
+    first: bases.first?.runner.name ?? null,
+    second: bases.second?.runner.name ?? null,
+    third: bases.third?.runner.name ?? null,
   };
 }
 
@@ -723,6 +744,19 @@ function sameScore(score: ScoreSnapshot): ScoreSnapshot {
   return {
     away: score.away,
     home: score.home,
+  };
+}
+
+function scoreAfterScoredRun(
+  scoreBefore: ScoreSnapshot,
+  half: HalfInningSide,
+  runIndex: number,
+): ScoreSnapshot {
+  const runNumber = runIndex + 1;
+
+  return {
+    away: half === "top" ? scoreBefore.away + runNumber : scoreBefore.away,
+    home: half === "bottom" ? scoreBefore.home + runNumber : scoreBefore.home,
   };
 }
 
@@ -830,21 +864,45 @@ function updateStatsForPlateAppearance(
   }
 
   batterStats.RBI += runsScored;
-  pitcherStats.R += runsScored;
-  pitcherStats.ER += runsScored;
 }
 
 function applyRunsToScoringPlayers(
-  scoredPlayers: Player[],
+  scoredPlayers: BaseRunnerState[],
   offenseBatterStats: Map<string, BatterGameStats>,
 ): void {
   for (const scoredPlayer of scoredPlayers) {
-    const stats = offenseBatterStats.get(scoredPlayer.id);
+    const stats = offenseBatterStats.get(scoredPlayer.runner.id);
 
     if (stats) {
       stats.R += 1;
     }
   }
+}
+
+function chargeRunsToResponsiblePitchers(
+  scoredRunners: BaseRunnerState[],
+  pitchingState: PitchingTeamState,
+): number {
+  let currentPitcherRuns = 0;
+
+  for (const scoredRunner of scoredRunners) {
+    const appearance = pitchingState.appearances.find(
+      (candidate) => candidate.pitcher.id === scoredRunner.responsiblePitcherId,
+    );
+
+    if (!appearance) {
+      continue;
+    }
+
+    appearance.stats.R += 1;
+    appearance.stats.ER += 1;
+
+    if (appearance.pitcher.id === pitchingState.current.pitcher.id) {
+      currentPitcherRuns += 1;
+    }
+  }
+
+  return currentPitcherRuns;
 }
 
 function simulateHalfInning(context: HalfContext): number {
@@ -964,7 +1022,7 @@ function simulateHalfInning(context: HalfContext): number {
       pitchNumber += 1;
     }
 
-    const advancement = applyBaserunning(result, bases, batter, context.rng);
+    const advancement = applyBaserunning(result, bases, batter, pitcherAppearance, context.defense, context.rng);
     const runsScored = advancement.scored.length;
     const basesBeforeResult = basesSnapshot(bases);
     const outsBeforeResult = outs;
@@ -982,6 +1040,8 @@ function simulateHalfInning(context: HalfContext): number {
       applyRunsToScoringPlayers(advancement.scored, context.batterStats);
     }
 
+    const runsChargedToCurrentPitcher = chargeRunsToResponsiblePitchers(advancement.scored, context.pitchingState);
+
     updateStatsForPlateAppearance(
       result,
       batterStats,
@@ -990,7 +1050,7 @@ function simulateHalfInning(context: HalfContext): number {
     );
 
     pitcherAppearance.battersFaced += 1;
-    pitcherAppearance.runsAllowedThisAppearance += runsScored;
+    pitcherAppearance.runsAllowedThisAppearance += runsChargedToCurrentPitcher;
 
     if (hitResults.includes(result) || result === "walk") {
       pitcherAppearance.baserunnersThisAppearance += 1;
@@ -1041,23 +1101,32 @@ function simulateHalfInning(context: HalfContext): number {
       scoreAfter: sameScore(score),
     });
 
-    for (const scoredPlayer of advancement.scored) {
+    for (const [runIndex, scoredPlayer] of advancement.scored.entries()) {
+      const runScoreBefore =
+        runIndex === 0
+          ? sameScore(scoreBeforeResult)
+          : scoreAfterScoredRun(scoreBeforeResult, context.half, runIndex - 1);
+      const runScoreAfter = scoreAfterScoredRun(scoreBeforeResult, context.half, runIndex);
+
       halfEvents.push({
-        id: `${context.inning}-${context.half}-${context.playByPlay.length + 1}-run-${scoredPlayer.id}`,
+        id: `${context.inning}-${context.half}-${context.playByPlay.length + 1}-run-${scoredPlayer.runner.id}`,
         type: "runScored",
         inningNumber: context.inning,
         topOrBottom: context.half,
         battingTeamId: context.offense.id,
         pitchingTeamId: context.defense.id,
-        runnerId: scoredPlayer.id,
-        runnerName: scoredPlayer.name,
-        description: `${scoredPlayer.name} 回本壘得分`,
+        runnerId: scoredPlayer.runner.id,
+        runnerName: scoredPlayer.runner.name,
+        responsiblePitcherId: scoredPlayer.responsiblePitcherId,
+        responsiblePitcherName: scoredPlayer.responsiblePitcherName,
+        responsiblePitcherTeamId: scoredPlayer.responsiblePitcherTeamId,
+        description: `${scoredPlayer.runner.name} 回本壘得分`,
         basesBefore: basesBeforeResult,
         basesAfter: basesAfterResult,
         outsBefore: outsBeforeResult,
         outsAfter: outs,
-        scoreBefore: sameScore(scoreBeforeResult),
-        scoreAfter: sameScore(score),
+        scoreBefore: runScoreBefore,
+        scoreAfter: runScoreAfter,
       });
     }
 
@@ -1150,75 +1219,38 @@ function createLine(team: Team): TeamGameLine {
   };
 }
 
-function resetDecisions(state: PitchingTeamState): void {
-  for (const appearance of state.appearances) {
-    appearance.stats.decision = "ND";
-  }
+function pitchingDecisionAppearances(state: PitchingTeamState): PitchingDecisionAppearance[] {
+  return state.appearances.map((appearance, index) => ({
+    pitcherId: appearance.pitcher.id,
+    teamId: state.team.id,
+    position: appearance.pitcher.position as PitcherPosition,
+    isStarter: index === 0,
+    outsPitched: appearance.stats.outsPitched,
+    enteredWithLead: appearance.enteredWithLead,
+    leftWithLead: appearance.leftWithLead,
+  }));
 }
 
-function chooseWinningAppearance(state: PitchingTeamState): PitchingAppearanceState {
-  const starter = state.appearances[0];
-
-  if (starter?.pitcher.position === "SP" && starter.stats.outsPitched >= 15 && (starter.leftWithLead ?? starter.enteredWithLead) > 0) {
-    return starter;
-  }
-
-  return [...state.appearances].sort((first, second) => second.stats.outsPitched - first.stats.outsPitched)[0];
-}
-
-function chooseLosingAppearance(state: PitchingTeamState): PitchingAppearanceState {
-  return [...state.appearances].sort((first, second) => {
-    if (second.stats.R !== first.stats.R) {
-      return second.stats.R - first.stats.R;
-    }
-
-    return second.stats.outsPitched - first.stats.outsPitched;
-  })[0];
-}
-
-function applyPitchingDecisions(
+function applyPitchingDecisionsFromEvents(
+  events: GameEvent[],
   awayState: PitchingTeamState,
   homeState: PitchingTeamState,
   awayLine: TeamGameLine,
   homeLine: TeamGameLine,
 ): void {
-  resetDecisions(awayState);
-  resetDecisions(homeState);
+  const decisions = assignPitchingDecisions({
+    events,
+    awayTeamId: awayLine.teamId,
+    homeTeamId: homeLine.teamId,
+    finalScore: getScore(awayLine, homeLine),
+    appearancesByTeam: {
+      [awayLine.teamId]: pitchingDecisionAppearances(awayState),
+      [homeLine.teamId]: pitchingDecisionAppearances(homeState),
+    },
+  });
 
-  if (awayLine.runs === homeLine.runs) {
-    return;
-  }
-
-  const winningState = awayLine.runs > homeLine.runs ? awayState : homeState;
-  const losingState = awayLine.runs > homeLine.runs ? homeState : awayState;
-  const winningAppearance = chooseWinningAppearance(winningState);
-  const losingAppearance = chooseLosingAppearance(losingState);
-  const finalAppearance = winningState.appearances[winningState.appearances.length - 1];
-
-  winningAppearance.stats.decision = "W";
-  losingAppearance.stats.decision = "L";
-
-  if (
-    finalAppearance &&
-    finalAppearance !== winningAppearance &&
-    finalAppearance.enteredInSaveSituation &&
-    finalAppearance.enteredWithLead >= 1 &&
-    finalAppearance.enteredWithLead <= 3
-  ) {
-    finalAppearance.stats.decision = "SV";
-  }
-
-  for (const appearance of winningState.appearances) {
-    if (
-      appearance !== winningAppearance &&
-      appearance !== finalAppearance &&
-      appearance.stats.outsPitched > 0 &&
-      appearance.enteredWithLead >= 1 &&
-      appearance.enteredWithLead <= 3 &&
-      (appearance.leftWithLead ?? appearance.enteredWithLead) > 0
-    ) {
-      appearance.stats.decision = "HLD";
-    }
+  for (const appearance of [...awayState.appearances, ...homeState.appearances]) {
+    appearance.stats.decision = decisions[appearance.pitcher.id] ?? "ND";
   }
 }
 
@@ -1330,7 +1362,7 @@ export function simulateGame(awayTeam: Team, homeTeam: Team, seed: number): Game
     [awayTeam.id]: awayBattingStats,
     [homeTeam.id]: homeBattingStats,
   };
-  applyPitchingDecisions(awayPitchingState, homePitchingState, awayLine, homeLine);
+  applyPitchingDecisionsFromEvents(events, awayPitchingState, homePitchingState, awayLine, homeLine);
   const awayPitchingStats = awayPitchingState.appearances.map((appearance) => appearance.stats);
   const homePitchingStats = homePitchingState.appearances.map((appearance) => appearance.stats);
   const pitchingStats = {

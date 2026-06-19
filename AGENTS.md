@@ -96,6 +96,9 @@
 - Game engine 必須支援多投手登板，`pitchingChange` event 必須遵守 no-spoiler 與 visibleEvents 揭露流程。
 - Live stats 不可提前顯示未登板投手；投手逐場與賽季統計必須支援多投手。
 - HLD / SV 目前為簡化遊戲規則，不追求完整官方規則。
+- 投手 W / L 不得以「勝隊投球局數最多」或「敗隊失分最多」作為主要判定；必須依最後領先事件、勝隊 pitcher of record 與超前分 responsiblePitcher 判定。
+- 繼承跑者得分時，失分與敗投責任必須保留在跑者上壘時的 responsiblePitcher，不得改算給現任投手。
+- SV / HLD 不得與 W 衝突，Live 階段不得提前劇透最終 DEC。
 - 本階段不得實作賽季疲勞、休息天數或玩家手動換投。
 - 本階段不用做舊存檔 roster migration，除非之後另行要求。
 

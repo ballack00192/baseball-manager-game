@@ -464,6 +464,9 @@ export interface RunScoredEvent extends GameEventBase {
   type: "runScored";
   runnerId: string;
   runnerName: string;
+  responsiblePitcherId: string;
+  responsiblePitcherName: string;
+  responsiblePitcherTeamId: string;
 }
 
 export interface InningMarkerEvent extends GameEventBase {
