@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { GameResult } from "./components/GameResult";
+import { RecordsPage } from "./components/RecordsPage";
 import { TeamOverview } from "./components/TeamOverview";
 import {
   playNextPostseasonGame,
@@ -12,7 +13,7 @@ import { startNextSeason } from "./game/seasonFinalization";
 import { loadOrCreateLeague, resetSaveGame, saveLeague } from "./storage/saveGame";
 import type { GameResult as GameResultType, League, Team } from "./types/baseball";
 
-type View = "overview" | "result";
+type View = "overview" | "result" | "records";
 
 export default function App() {
   const [league, setLeague] = useState<League>(() => loadOrCreateLeague());
@@ -113,6 +114,10 @@ export default function App() {
     );
   }
 
+  if (view === "records") {
+    return <RecordsPage league={league} onBack={() => setView("overview")} />;
+  }
+
   return (
     <TeamOverview
       league={league}
@@ -120,6 +125,7 @@ export default function App() {
       nextOpponent={nextOpponent}
       lineupEditingDisabled={Boolean(pendingLeague)}
       onRosterChange={handleRosterChange}
+      onOpenRecords={() => setView("records")}
       onStartGame={handleStartGame}
       onStartPostseason={handleStartPostseason}
       onStartPostseasonGame={handleStartPostseasonGame}

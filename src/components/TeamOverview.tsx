@@ -34,6 +34,7 @@ interface TeamOverviewProps {
   nextOpponent: Team | null;
   lineupEditingDisabled?: boolean;
   onRosterChange: (team: Team) => void;
+  onOpenRecords: () => void;
   onStartGame: () => void;
   onStartPostseason: () => void;
   onStartPostseasonGame: () => void;
@@ -49,6 +50,7 @@ export function TeamOverview({
   nextOpponent,
   lineupEditingDisabled = false,
   onRosterChange,
+  onOpenRecords,
   onStartGame,
   onStartPostseason,
   onStartPostseasonGame,
@@ -232,9 +234,14 @@ export function TeamOverview({
           <h1>{playerTeam.name}</h1>
           <p className="subtle">純文字棒球隊養成／經營模擬 MVP</p>
         </div>
-        <button className="ghost-button" onClick={onRestartLeague} type="button">
-          重新開始新聯盟
-        </button>
+        <div className="topbar-actions">
+          <button className="ghost-button" onClick={onOpenRecords} type="button">
+            紀錄館
+          </button>
+          <button className="ghost-button" onClick={onRestartLeague} type="button">
+            重新開始新聯盟
+          </button>
+        </div>
       </header>
 
       <section className="score-panel">

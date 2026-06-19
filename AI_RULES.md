@@ -98,14 +98,16 @@
 31. 有 pendingLeague 或玩家比賽播放尚未提交時，不得修改正式 lineup。
 32. 球隊總覽卡片展開 / 縮起只屬於 UI 狀態，不得改變球員資料、升降、比賽、no-spoiler 或 pendingLeague 流程。
 33. 縮起卡片不得清除卡片內部草稿狀態；先發陣容的一軍野手池應保有獨立垂直卷軸以支援拖曳操作。
-34. 升降建議卡片的確認交換是玩家明確操作，不是自動升降；關閉建議只影響 UI，不得改 `rosterStatus`。
-35. 不得為了升降建議 UI 修正改 no-spoiler、`GameResult` 或 pendingLeague 流程。
-36. AI 自動升降若導致無法重建合法 lineup，應跳過該推薦，不得中斷 `playNextGame()`。
-37. 投手角色語意為 SP 先發、RP 中繼、CP 終結者；不得從 RP / CP 任意選第一任投手。
-38. `startingRotation` 是選先發投手的唯一來源，且只能包含一軍 SP。
-39. 不得限制 `startingRotation` 為固定 5 人；所有一軍 SP 都必須在 `startingRotation`，且不得包含 RP / CP / 二軍投手。
-40. 不得讓 `rotationIndex` 指向非一軍 SP；角色轉換與一二軍交換後必須合理修正下一場先發。
-41. 修正先發輪值 UI 或 helper 時，不得改 gameEngine、pitchingDecisions、no-spoiler 或 pendingLeague 保存流程。
+34. 紀錄館 / 生涯歷年紀錄頁只能讀取歷史資料與 career stats，不得修改 league state，也不得觸發獎項重算或能力成長。
+35. 紀錄館 UI 查詢不得改 no-spoiler、pendingLeague、`GameResult` 或比賽模擬邏輯。
+36. 升降建議卡片的確認交換是玩家明確操作，不是自動升降；關閉建議只影響 UI，不得改 `rosterStatus`。
+37. 不得為了升降建議 UI 修正改 no-spoiler、`GameResult` 或 pendingLeague 流程。
+38. AI 自動升降若導致無法重建合法 lineup，應跳過該推薦，不得中斷 `playNextGame()`。
+39. 投手角色語意為 SP 先發、RP 中繼、CP 終結者；不得從 RP / CP 任意選第一任投手。
+40. `startingRotation` 是選先發投手的唯一來源，且只能包含一軍 SP。
+41. 不得限制 `startingRotation` 為固定 5 人；所有一軍 SP 都必須在 `startingRotation`，且不得包含 RP / CP / 二軍投手。
+42. 不得讓 `rotationIndex` 指向非一軍 SP；角色轉換與一二軍交換後必須合理修正下一場先發。
+43. 修正先發輪值 UI 或 helper 時，不得改 gameEngine、pitchingDecisions、no-spoiler 或 pendingLeague 保存流程。
 40. 不得回到單一投手完投假設；GameResult、逐場與賽季統計必須支援多投手。
 41. CP 只能在簡化救援情境優先登板，不得在平手、落後或大幅領先時為了救援點亂上。
 42. `pitchingChange` event 不得破壞 visibleEvents 揭露流程，未播放到事件前不得顯示新投手已登板。
