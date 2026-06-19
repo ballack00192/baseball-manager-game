@@ -1,4 +1,5 @@
 import type {
+  GameType,
   GameEvent,
   GameResult,
   League,
@@ -9,6 +10,7 @@ import type {
   PlayerSeasonBattingStats,
   PlayerSeasonPitchingStats,
   PlayedGameRecord,
+  PostseasonRound,
 } from "../types/baseball";
 
 const hitResults = new Set(["single", "double", "triple", "homerun"]);
@@ -25,6 +27,12 @@ const atBatResults = new Set([
 export function buildPlayedGameRecord(
   result: GameResult,
   playedAt = new Date().toISOString(),
+  meta: {
+    gameType?: GameType;
+    postseasonRound?: PostseasonRound;
+    postseasonSeriesId?: string;
+    postseasonGameId?: string;
+  } = {},
 ): PlayedGameRecord {
   const battingRows = new Map<string, PlayerBattingGameStats>();
   const baserunningRows = new Map<string, PlayerBaserunningGameStats>();
@@ -165,6 +173,10 @@ export function buildPlayedGameRecord(
 
   return {
     gameId: result.id,
+    gameType: meta.gameType ?? "regular",
+    postseasonRound: meta.postseasonRound,
+    postseasonSeriesId: meta.postseasonSeriesId,
+    postseasonGameId: meta.postseasonGameId,
     playedAt,
     awayTeamId: result.awayTeamId,
     homeTeamId: result.homeTeamId,

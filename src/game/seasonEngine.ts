@@ -37,7 +37,7 @@ export function getNextOpponent(league: League): Team | null {
   return getTeamById(league, opponentTeamId);
 }
 
-function applyGameToRecords(teams: Team[], result: GameResult): Team[] {
+export function applyGameToRecords(teams: Team[], result: GameResult): Team[] {
   return teams.map((team) => {
     if (team.id !== result.awayTeamId && team.id !== result.homeTeamId) {
       return team;
@@ -60,7 +60,7 @@ function applyGameToRecords(teams: Team[], result: GameResult): Team[] {
   });
 }
 
-function advanceRotationsForResult(teams: Team[], result: GameResult): Team[] {
+export function advanceRotationsForResult(teams: Team[], result: GameResult): Team[] {
   return teams.map((team) => {
     if (team.id !== result.awayTeamId && team.id !== result.homeTeamId) {
       return team;

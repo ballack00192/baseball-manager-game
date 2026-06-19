@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { League, PitcherPosition, RosterRecommendation, Team } from "../types/baseball";
+import type { League, PitcherPosition, PostseasonSeries, RosterRecommendation, Team } from "../types/baseball";
 import { recordLabel } from "../game/statCalculator";
 import {
   isRosterLocked,
@@ -20,6 +20,7 @@ import {
   halfSeasonLabel,
   scheduleGameLabel,
 } from "../game/schedule";
+import { getNextPostseasonGame, isPlayerTeamInNextPostseasonGame } from "../game/postseason";
 import { PlayerTable } from "./PlayerTable";
 import { LeagueStandings } from "./LeagueStandings";
 import { RecentLeagueActivity } from "./RecentLeagueActivity";
@@ -31,6 +32,10 @@ interface TeamOverviewProps {
   nextOpponent: Team | null;
   onRosterChange: (team: Team) => void;
   onStartGame: () => void;
+  onStartPostseason: () => void;
+  onStartPostseasonGame: () => void;
+  onSimulateNextAiPostseasonGame: () => void;
+  onSimulateRemainingPostseason: () => void;
   onRestartLeague: () => void;
 }
 
@@ -40,6 +45,10 @@ export function TeamOverview({
   nextOpponent,
   onRosterChange,
   onStartGame,
+  onStartPostseason,
+  onStartPostseasonGame,
+  onSimulateNextAiPostseasonGame,
+  onSimulateRemainingPostseason,
   onRestartLeague,
 }: TeamOverviewProps) {
   const [selectedMinorPlayerId, setSelectedMinorPlayerId] = useState<string | null>(null);
@@ -248,6 +257,10 @@ export function TeamOverview({
       <SeasonInfoPanel
         league={league}
         nextOpponent={nextOpponent}
+        onSimulateNextAiPostseasonGame={onSimulateNextAiPostseasonGame}
+        onSimulateRemainingPostseason={onSimulateRemainingPostseason}
+        onStartPostseason={onStartPostseason}
+        onStartPostseasonGame={onStartPostseasonGame}
         otherGames={otherGames}
         playerScheduledGame={playerScheduledGame}
         postseasonPreview={postseasonPreview}
@@ -301,12 +314,20 @@ export function TeamOverview({
 function SeasonInfoPanel({
   league,
   nextOpponent,
+  onSimulateNextAiPostseasonGame,
+  onSimulateRemainingPostseason,
+  onStartPostseason,
+  onStartPostseasonGame,
   otherGames,
   playerScheduledGame,
   postseasonPreview,
 }: {
   league: League;
   nextOpponent: Team | null;
+  onSimulateNextAiPostseasonGame: () => void;
+  onSimulateRemainingPostseason: () => void;
+  onStartPostseason: () => void;
+  onStartPostseasonGame: () => void;
   otherGames: ReturnType<typeof getScheduledGamesForDay>;
   playerScheduledGame: ReturnType<typeof getPlayerScheduledGame>;
   postseasonPreview?: NonNullable<League["postseasonPreview"]>;
@@ -358,7 +379,172 @@ function SeasonInfoPanel({
           </p>
         </div>
       ) : null}
+      <PostseasonPanel
+        league={league}
+        onSimulateNextAiPostseasonGame={onSimulateNextAiPostseasonGame}
+        onSimulateRemainingPostseason={onSimulateRemainingPostseason}
+        onStartPostseason={onStartPostseason}
+        onStartPostseasonGame={onStartPostseasonGame}
+      />
     </section>
+  );
+}
+
+function PostseasonPanel({
+  league,
+  onSimulateNextAiPostseasonGame,
+  onSimulateRemainingPostseason,
+  onStartPostseason,
+  onStartPostseasonGame,
+}: {
+  league: League;
+  onSimulateNextAiPostseasonGame: () => void;
+  onSimulateRemainingPostseason: () => void;
+  onStartPostseason: () => void;
+  onStartPostseasonGame: () => void;
+}) {
+  const state = league.postseasonState;
+  const nextGame = getNextPostseasonGame(league);
+  const hasPlayerNextGame = isPlayerTeamInNextPostseasonGame(league);
+  const playerStillAlive = isPlayerStillInPostseason(league);
+  const champion = state?.championTeamId ? getTeamById(league, state.championTeamId) : null;
+
+  if (league.seasonPhase === "regularComplete" && !state) {
+    return (
+      <div className="postseason-panel">
+        <div>
+          <h3>季後賽尚未開始</h3>
+          <p>建立季後賽後會依上下半季冠軍與全年排名產生挑戰賽與總冠軍賽。</p>
+        </div>
+        <button className="primary-button" onClick={onStartPostseason} type="button">
+          建立季後賽
+        </button>
+      </div>
+    );
+  }
+
+  if (!state) {
+    return null;
+  }
+
+  return (
+    <div className="postseason-panel">
+      <div className="section-heading compact-heading">
+        <h3>季後賽</h3>
+        <span>{postseasonStatusLabel(state.status)}</span>
+      </div>
+      {state.status === "complete" && champion ? (
+        <p className="champion-banner">年度總冠軍：{champion.name}</p>
+      ) : null}
+      <div className="postseason-series-grid">
+        {state.challengeSeries ? <PostseasonSeriesCard league={league} series={state.challengeSeries} /> : null}
+        {state.taiwanSeries ? <PostseasonSeriesCard league={league} series={state.taiwanSeries} /> : null}
+      </div>
+      {nextGame ? (
+        <div className="postseason-actions">
+          <p>
+            下一場：{roundLabel(nextGame.round)} G{nextGame.seriesGameNumber}，
+            {getTeamById(league, nextGame.awayTeamId).name} @ {getTeamById(league, nextGame.homeTeamId).name}
+          </p>
+          {hasPlayerNextGame ? (
+            <button className="primary-button" onClick={onStartPostseasonGame} type="button">
+              開始季後賽比賽
+            </button>
+          ) : (
+            <>
+              <button className="primary-button" onClick={onSimulateNextAiPostseasonGame} type="button">
+                模擬下一場 AI 季後賽
+              </button>
+              {!playerStillAlive ? (
+                <button className="ghost-button" onClick={onSimulateRemainingPostseason} type="button">
+                  模擬剩餘季後賽至總冠軍
+                </button>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : state.status !== "complete" ? (
+        <div className="postseason-actions">
+          <button className="primary-button" onClick={onSimulateRemainingPostseason} type="button">
+            模擬剩餘季後賽至總冠軍
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PostseasonSeriesCard({ league, series }: { league: League; series: PostseasonSeries }) {
+  const teamA = getTeamById(league, series.teamAId);
+  const teamB = getTeamById(league, series.teamBId);
+
+  return (
+    <div className="postseason-series-card">
+      <div className="series-score">
+        <strong>{roundLabel(series.round)}</strong>
+        <span>
+          {teamA.name} {series.teamAWins} - {series.teamBWins} {teamB.name}
+        </span>
+      </div>
+      <ul className="postseason-game-list">
+        {series.games.map((game) => {
+          const record = game.resultGameId
+            ? league.gameRecords.find((candidate) => candidate.gameId === game.resultGameId)
+            : null;
+          const awayTeam = getTeamById(league, game.awayTeamId);
+          const homeTeam = getTeamById(league, game.homeTeamId);
+          const resultText = record
+            ? `${awayTeam.name} ${record.finalScore.away} - ${record.finalScore.home} ${homeTeam.name}`
+            : `${awayTeam.name} @ ${homeTeam.name}，未賽`;
+
+          return (
+            <li key={game.id}>
+              G{game.seriesGameNumber}：{resultText}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function postseasonStatusLabel(status: NonNullable<League["postseasonState"]>["status"]): string {
+  if (status === "challenge") {
+    return "季後挑戰賽";
+  }
+
+  if (status === "taiwanSeries") {
+    return "總冠軍賽";
+  }
+
+  if (status === "complete") {
+    return "總冠軍產生";
+  }
+
+  return "尚未開始";
+}
+
+function roundLabel(round: PostseasonSeries["round"]): string {
+  return round === "challenge" ? "季後挑戰賽" : "總冠軍賽";
+}
+
+function isPlayerStillInPostseason(league: League): boolean {
+  const state = league.postseasonState;
+
+  if (!state || state.status === "complete") {
+    return false;
+  }
+
+  if (state.directFinalistTeamId === league.playerTeamId) {
+    return true;
+  }
+
+  const activeSeries = state.status === "challenge" ? state.challengeSeries : state.taiwanSeries;
+
+  return Boolean(
+    activeSeries &&
+      activeSeries.status === "active" &&
+      (activeSeries.teamAId === league.playerTeamId || activeSeries.teamBId === league.playerTeamId),
   );
 }
 

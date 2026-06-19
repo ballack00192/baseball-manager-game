@@ -9,6 +9,11 @@ export type RosterStatus = "major" | "minor";
 export type PitcherRestStatus = "fresh" | "available" | "tired" | "exhausted";
 export type SeasonPhase = "regular" | "regularComplete" | "playoff" | "offseason";
 export type HalfSeason = "first" | "second";
+export type GameType = "regular" | "postseason";
+export type PostseasonRound = "challenge" | "taiwanSeries";
+export type PostseasonSeriesStatus = "pending" | "active" | "complete";
+export type PostseasonStatus = "notStarted" | "challenge" | "taiwanSeries" | "complete";
+export type PostseasonFormat = "splitChampions" | "halfSweep";
 export type DevelopmentAttribute =
   | "contact"
   | "power"
@@ -135,6 +140,7 @@ export interface League {
   regularSeasonGamesPerTeam: number;
   schedule: ScheduledGame[];
   postseasonPreview?: PostseasonPreview;
+  postseasonState?: PostseasonState;
   createdAt: string;
   gameRecords: PlayedGameRecord[];
   playerSeasonStats: {
@@ -166,6 +172,45 @@ export interface PostseasonPreview {
   annualTopSeedTeamId: string;
   qualifiers: string[];
   description: string;
+}
+
+export interface PostseasonGame {
+  id: string;
+  round: PostseasonRound;
+  seriesGameNumber: number;
+  awayTeamId: string;
+  homeTeamId: string;
+  played: boolean;
+  resultGameId?: string;
+  winnerTeamId?: string;
+}
+
+export interface PostseasonSeries {
+  id: string;
+  round: PostseasonRound;
+  status: PostseasonSeriesStatus;
+  teamAId: string;
+  teamBId: string;
+  teamAWins: number;
+  teamBWins: number;
+  winsNeeded: number;
+  teamAInitialWins?: number;
+  teamBInitialWins?: number;
+  homeAdvantageTeamId: string;
+  games: PostseasonGame[];
+  winnerTeamId?: string;
+}
+
+export interface PostseasonState {
+  status: PostseasonStatus;
+  format: PostseasonFormat;
+  firstHalfChampionTeamId: string;
+  secondHalfChampionTeamId: string;
+  annualTopSeedTeamId: string;
+  directFinalistTeamId: string;
+  challengeSeries?: PostseasonSeries;
+  taiwanSeries?: PostseasonSeries;
+  championTeamId?: string;
 }
 
 export interface PitcherFatigueState {
@@ -405,6 +450,10 @@ export interface MinorLeagueSeasonPitchingStats {
 
 export interface PlayedGameRecord {
   gameId: string;
+  gameType?: GameType;
+  postseasonRound?: PostseasonRound;
+  postseasonSeriesId?: string;
+  postseasonGameId?: string;
   playedAt: string;
   awayTeamId: string;
   homeTeamId: string;

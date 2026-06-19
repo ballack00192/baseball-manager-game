@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
 import { GameResult } from "./components/GameResult";
 import { TeamOverview } from "./components/TeamOverview";
+import {
+  playNextPostseasonGame,
+  simulateNextAiPostseasonGame,
+  simulateRemainingPostseason,
+  startPostseason,
+} from "./game/postseason";
 import { getNextOpponent, getPlayerTeam, playNextGame } from "./game/seasonEngine";
 import { loadOrCreateLeague, resetSaveGame, saveLeague } from "./storage/saveGame";
 import type { GameResult as GameResultType, League, Team } from "./types/baseball";
@@ -27,6 +33,32 @@ export default function App() {
     setCommittedResultId(null);
     setLatestResult(bundle.playerGame);
     setView("result");
+  };
+
+  const handleStartPostseason = () => {
+    const updatedLeague = startPostseason(league);
+    setLeague(updatedLeague);
+    saveLeague(updatedLeague);
+  };
+
+  const handleStartPostseasonGame = () => {
+    const bundle = playNextPostseasonGame(league);
+    setPendingLeague(bundle.league);
+    setCommittedResultId(null);
+    setLatestResult(bundle.playerGame);
+    setView("result");
+  };
+
+  const handleSimulateNextAiPostseasonGame = () => {
+    const updatedLeague = simulateNextAiPostseasonGame(league);
+    setLeague(updatedLeague);
+    saveLeague(updatedLeague);
+  };
+
+  const handleSimulateRemainingPostseason = () => {
+    const updatedLeague = simulateRemainingPostseason(league);
+    setLeague(updatedLeague);
+    saveLeague(updatedLeague);
   };
 
   const handlePlaybackComplete = () => {
@@ -77,6 +109,10 @@ export default function App() {
       nextOpponent={nextOpponent}
       onRosterChange={handleRosterChange}
       onStartGame={handleStartGame}
+      onStartPostseason={handleStartPostseason}
+      onStartPostseasonGame={handleStartPostseasonGame}
+      onSimulateNextAiPostseasonGame={handleSimulateNextAiPostseasonGame}
+      onSimulateRemainingPostseason={handleSimulateRemainingPostseason}
       onRestartLeague={handleRestartLeague}
     />
   );

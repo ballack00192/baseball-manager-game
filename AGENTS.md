@@ -70,6 +70,9 @@
 - 逐場與賽季球員統計必須從 `GameResult` 與 events 推導，避免 UI 播放過程污染已保存統計。
 - 六隊賽季每個比賽日有 3 場比賽，三場都必須建立 `PlayedGameRecord` 並累積到 `playerSeasonStats`，不得只保存玩家隊或玩家場次。
 - 當日三場比賽的結果、球員統計、投手疲勞、二軍成績、二軍成長與 AI 升降都必須先進 `pendingLeague`，玩家比賽播放完成後才可保存。
+- 季後賽玩家比賽也必須先進 `pendingLeague`，播放完成後才可保存結果、系列賽勝場、球員統計、投手疲勞、輪值推進與 postseason state。
+- 季後賽純 AI 對戰可以由 UI 明確按鈕直接模擬並保存，但不得繞過 `gameRecords`、`playerSeasonStats`、投手疲勞與輪值更新。
+- `PlayedGameRecord` 若為季後賽，應保留 `gameType: "postseason"` 與 round / series / game id，方便未來拆分例行賽與季後賽統計。
 - 二軍簡化成績必須在 pendingLeague / playback complete 流程中保存，不得繞過播放完成提交。
 - 二軍簡化成績必須使用穩定 seed，不得使用不可重現的 `Math.random()`。
 - 二軍成長只能作用於 `rosterStatus === "minor"` 的球員，且不得繞過 pendingLeague / playback complete 保存流程。
@@ -120,6 +123,12 @@
 - 正式賽程必須由 `schedule` / `ScheduledGame` 決定，`nextOpponentIndex` 不得作為主要邏輯來源。
 - 第 60 個 game day 完成後，`seasonPhase` 應進入 `regularComplete`，只顯示季後賽資格預覽，不得自動開始季後賽或下一季。
 - 上下半季冠軍、全年排名與 postseasonPreview 必須能由 schedule/gameRecords 或同步保存資料取得。
+- 季後賽建立後 `seasonPhase` 可進入 `playoff`，挑戰賽與總冠軍賽不得寫入例行賽 `schedule`。
+- 季後賽規則可參考 CPBL 上下半季概念，但所有隊伍與球員仍必須是架空資料；不得使用真實職棒隊名、球員或 Logo。
+- 上下半季冠軍不同時，全年勝率較高的季冠軍直接進總冠軍賽，較低者與非季冠軍全年最佳隊進挑戰賽；挑戰賽季冠軍初始 1 勝。
+- 同隊包辦上下半季時，該隊直接進總冠軍賽，全年第 2、3 名進挑戰賽。
+- 季後賽比賽不得和局；若 game engine 產生和局，季後賽流程必須重新產生該場直到有勝敗。
+- 玩家隊仍在季後賽路徑中時，不得用「模擬剩餘季後賽」跳過玩家未來比賽。
 - 本階段不用做舊存檔 roster migration，除非之後另行要求。
 
 ## 文件同步
