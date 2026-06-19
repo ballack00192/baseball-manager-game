@@ -62,6 +62,14 @@ export function createLeague(seed = createSeed()): League {
       batting: {},
       pitching: {},
     },
+    careerRegularStats: {
+      batting: {},
+      pitching: {},
+    },
+    careerPostseasonStats: {
+      batting: {},
+      pitching: {},
+    },
     minorLeagueSeasonStats: {
       batting: {},
       pitching: {},
@@ -69,5 +77,7 @@ export function createLeague(seed = createSeed()): League {
     pitcherFatigue: {},
     developmentLog: [],
     rosterTransactionLog: [],
+    seasonSummaries: [],
+    awardHistory: [],
   };
 }

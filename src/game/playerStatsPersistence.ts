@@ -195,57 +195,46 @@ export function buildPlayedGameRecord(
 export function applyGameRecordToSeasonStats(league: League, record: PlayedGameRecord): League {
   const batting = { ...league.playerSeasonStats.batting };
   const pitching = { ...league.playerSeasonStats.pitching };
+  const careerRegularBatting = { ...(league.careerRegularStats?.batting ?? {}) };
+  const careerRegularPitching = { ...(league.careerRegularStats?.pitching ?? {}) };
+  const careerPostseasonBatting = { ...(league.careerPostseasonStats?.batting ?? {}) };
+  const careerPostseasonPitching = { ...(league.careerPostseasonStats?.pitching ?? {}) };
+  const careerBatting = record.gameType === "postseason" ? careerPostseasonBatting : careerRegularBatting;
+  const careerPitching = record.gameType === "postseason" ? careerPostseasonPitching : careerRegularPitching;
 
   for (const gameStats of record.battingStats) {
     const seasonStats = batting[gameStats.playerId] ?? createSeasonBattingStats(gameStats);
+    const careerStats = careerBatting[gameStats.playerId] ?? createSeasonBattingStats(gameStats);
 
     if (gameStats.PA > 0) {
       seasonStats.G += 1;
+      careerStats.G += 1;
     }
 
-    seasonStats.PA += gameStats.PA;
-    seasonStats.AB += gameStats.AB;
-    seasonStats.H += gameStats.H;
-    seasonStats.single += gameStats.single;
-    seasonStats.double += gameStats.double;
-    seasonStats.triple += gameStats.triple;
-    seasonStats.HR += gameStats.HR;
-    seasonStats.RBI += gameStats.RBI;
-    seasonStats.R += gameStats.R;
-    seasonStats.BB += gameStats.BB;
-    seasonStats.SO += gameStats.SO;
-    seasonStats.SB += gameStats.SB;
-    seasonStats.CS += gameStats.CS;
+    addBattingTotals(seasonStats, gameStats);
+    addBattingTotals(careerStats, gameStats);
     batting[gameStats.playerId] = seasonStats;
+    careerBatting[gameStats.playerId] = careerStats;
   }
 
   for (const gameStats of record.pitchingStats) {
     const seasonStats = pitching[gameStats.playerId] ?? createSeasonPitchingStats(gameStats);
+    const careerStats = careerPitching[gameStats.playerId] ?? createSeasonPitchingStats(gameStats);
 
     if (gameStats.outsPitched > 0 || gameStats.pitches > 0) {
       seasonStats.G += 1;
+      careerStats.G += 1;
     }
 
     if (gameStats.isStarter) {
       seasonStats.GS += 1;
+      careerStats.GS += 1;
     }
 
-    seasonStats.W += gameStats.W;
-    seasonStats.L += gameStats.L;
-    seasonStats.ND += gameStats.ND;
-    seasonStats.SV = (seasonStats.SV ?? 0) + gameStats.SV;
-    seasonStats.HLD = (seasonStats.HLD ?? 0) + gameStats.HLD;
-    seasonStats.outsPitched += gameStats.outsPitched;
-    seasonStats.pitches += gameStats.pitches;
-    seasonStats.strikes += gameStats.strikes;
-    seasonStats.balls += gameStats.balls;
-    seasonStats.H += gameStats.H;
-    seasonStats.R += gameStats.R;
-    seasonStats.ER += gameStats.ER;
-    seasonStats.BB += gameStats.BB;
-    seasonStats.SO += gameStats.SO;
-    seasonStats.HR += gameStats.HR;
+    addPitchingTotals(seasonStats, gameStats);
+    addPitchingTotals(careerStats, gameStats);
     pitching[gameStats.playerId] = seasonStats;
+    careerPitching[gameStats.playerId] = careerStats;
   }
 
   return {
@@ -255,7 +244,55 @@ export function applyGameRecordToSeasonStats(league: League, record: PlayedGameR
       batting,
       pitching,
     },
+    careerRegularStats: {
+      batting: careerRegularBatting,
+      pitching: careerRegularPitching,
+    },
+    careerPostseasonStats: {
+      batting: careerPostseasonBatting,
+      pitching: careerPostseasonPitching,
+    },
   };
+}
+
+function addBattingTotals(
+  seasonStats: PlayerSeasonBattingStats,
+  gameStats: PlayerBattingGameStats,
+): void {
+  seasonStats.PA += gameStats.PA;
+  seasonStats.AB += gameStats.AB;
+  seasonStats.H += gameStats.H;
+  seasonStats.single += gameStats.single;
+  seasonStats.double += gameStats.double;
+  seasonStats.triple += gameStats.triple;
+  seasonStats.HR += gameStats.HR;
+  seasonStats.RBI += gameStats.RBI;
+  seasonStats.R += gameStats.R;
+  seasonStats.BB += gameStats.BB;
+  seasonStats.SO += gameStats.SO;
+  seasonStats.SB += gameStats.SB;
+  seasonStats.CS += gameStats.CS;
+}
+
+function addPitchingTotals(
+  seasonStats: PlayerSeasonPitchingStats,
+  gameStats: PlayerPitchingGameStats,
+): void {
+  seasonStats.W += gameStats.W;
+  seasonStats.L += gameStats.L;
+  seasonStats.ND += gameStats.ND;
+  seasonStats.SV = (seasonStats.SV ?? 0) + gameStats.SV;
+  seasonStats.HLD = (seasonStats.HLD ?? 0) + gameStats.HLD;
+  seasonStats.outsPitched += gameStats.outsPitched;
+  seasonStats.pitches += gameStats.pitches;
+  seasonStats.strikes += gameStats.strikes;
+  seasonStats.balls += gameStats.balls;
+  seasonStats.H += gameStats.H;
+  seasonStats.R += gameStats.R;
+  seasonStats.ER += gameStats.ER;
+  seasonStats.BB += gameStats.BB;
+  seasonStats.SO += gameStats.SO;
+  seasonStats.HR += gameStats.HR;
 }
 
 export function battingAverage(H: number, AB: number): number {

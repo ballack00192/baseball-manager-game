@@ -75,6 +75,14 @@ function migrateLeague(league: League): League {
       batting: league.playerSeasonStats?.batting ?? {},
       pitching: pitchingStats,
     },
+    careerRegularStats: {
+      batting: league.careerRegularStats?.batting ?? {},
+      pitching: league.careerRegularStats?.pitching ?? {},
+    },
+    careerPostseasonStats: {
+      batting: league.careerPostseasonStats?.batting ?? {},
+      pitching: league.careerPostseasonStats?.pitching ?? {},
+    },
     minorLeagueSeasonStats: {
       batting: league.minorLeagueSeasonStats?.batting ?? {},
       pitching: league.minorLeagueSeasonStats?.pitching ?? {},
@@ -87,6 +95,9 @@ function migrateLeague(league: League): League {
     ),
     developmentLog: league.developmentLog ?? [],
     rosterTransactionLog: league.rosterTransactionLog ?? [],
+    seasonSummaries: league.seasonSummaries ?? [],
+    awardHistory: league.awardHistory ?? [],
+    seasonAwardsAppliedYear: league.seasonAwardsAppliedYear,
   };
 }
 

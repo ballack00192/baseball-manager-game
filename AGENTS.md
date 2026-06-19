@@ -73,6 +73,11 @@
 - 季後賽玩家比賽也必須先進 `pendingLeague`，播放完成後才可保存結果、系列賽勝場、球員統計、投手疲勞、輪值推進與 postseason state。
 - 季後賽純 AI 對戰可以由 UI 明確按鈕直接模擬並保存，但不得繞過 `gameRecords`、`playerSeasonStats`、投手疲勞與輪值更新。
 - `PlayedGameRecord` 若為季後賽，應保留 `gameType: "postseason"` 與 round / series / game id，方便未來拆分例行賽與季後賽統計。
+- 生涯統計必須依 `gameType` 分開累積：例行賽進 career regular，季後賽進 career postseason。
+- 開始下一季會清空當季 `gameRecords`、`playerSeasonStats`、`minorLeagueSeasonStats`、投手疲勞與賽程，但不得清空 career stats、season summaries 或 award history。
+- 總冠軍產生後才可產生獎項與套用獎項能力成長；玩家總冠軍賽播放完成前不得提前頒獎。
+- `seasonAwardsAppliedYear` / `seasonSummaries` 類防重複機制必須避免重新整理後重複頒獎或重複加能力。
+- 獎項能力成長可以突破 100；普通訓練與二軍成長仍維持 100 上限，不得為獎項修改普通成長 cap。
 - 二軍簡化成績必須在 pendingLeague / playback complete 流程中保存，不得繞過播放完成提交。
 - 二軍簡化成績必須使用穩定 seed，不得使用不可重現的 `Math.random()`。
 - 二軍成長只能作用於 `rosterStatus === "minor"` 的球員，且不得繞過 pendingLeague / playback complete 保存流程。
@@ -129,6 +134,7 @@
 - 同隊包辦上下半季時，該隊直接進總冠軍賽，全年第 2、3 名進挑戰賽。
 - 季後賽比賽不得和局；若 game engine 產生和局，季後賽流程必須重新產生該場直到有勝敗。
 - 玩家隊仍在季後賽路徑中時，不得用「模擬剩餘季後賽」跳過玩家未來比賽。
+- 跨季第一版不做年齡增加、退休、選秀、新人、薪資、合約或交易；下一季必須保留現有球隊、球員、能力、守位、一二軍狀態、投手角色與玩家球隊。
 - 本階段不用做舊存檔 roster migration，除非之後另行要求。
 
 ## 文件同步

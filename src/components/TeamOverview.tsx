@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { League, PitcherPosition, PostseasonSeries, RosterRecommendation, Team } from "../types/baseball";
+import type { AwardAttributeGain, League, PitcherPosition, PostseasonSeries, RosterRecommendation, Team } from "../types/baseball";
 import { recordLabel } from "../game/statCalculator";
 import {
   isRosterLocked,
@@ -34,6 +34,7 @@ interface TeamOverviewProps {
   onStartGame: () => void;
   onStartPostseason: () => void;
   onStartPostseasonGame: () => void;
+  onStartNextSeason: () => void;
   onSimulateNextAiPostseasonGame: () => void;
   onSimulateRemainingPostseason: () => void;
   onRestartLeague: () => void;
@@ -47,6 +48,7 @@ export function TeamOverview({
   onStartGame,
   onStartPostseason,
   onStartPostseasonGame,
+  onStartNextSeason,
   onSimulateNextAiPostseasonGame,
   onSimulateRemainingPostseason,
   onRestartLeague,
@@ -261,6 +263,7 @@ export function TeamOverview({
         onSimulateRemainingPostseason={onSimulateRemainingPostseason}
         onStartPostseason={onStartPostseason}
         onStartPostseasonGame={onStartPostseasonGame}
+        onStartNextSeason={onStartNextSeason}
         otherGames={otherGames}
         playerScheduledGame={playerScheduledGame}
         postseasonPreview={postseasonPreview}
@@ -318,6 +321,7 @@ function SeasonInfoPanel({
   onSimulateRemainingPostseason,
   onStartPostseason,
   onStartPostseasonGame,
+  onStartNextSeason,
   otherGames,
   playerScheduledGame,
   postseasonPreview,
@@ -328,6 +332,7 @@ function SeasonInfoPanel({
   onSimulateRemainingPostseason: () => void;
   onStartPostseason: () => void;
   onStartPostseasonGame: () => void;
+  onStartNextSeason: () => void;
   otherGames: ReturnType<typeof getScheduledGamesForDay>;
   playerScheduledGame: ReturnType<typeof getPlayerScheduledGame>;
   postseasonPreview?: NonNullable<League["postseasonPreview"]>;
@@ -385,6 +390,7 @@ function SeasonInfoPanel({
         onSimulateRemainingPostseason={onSimulateRemainingPostseason}
         onStartPostseason={onStartPostseason}
         onStartPostseasonGame={onStartPostseasonGame}
+        onStartNextSeason={onStartNextSeason}
       />
     </section>
   );
@@ -396,18 +402,21 @@ function PostseasonPanel({
   onSimulateRemainingPostseason,
   onStartPostseason,
   onStartPostseasonGame,
+  onStartNextSeason,
 }: {
   league: League;
   onSimulateNextAiPostseasonGame: () => void;
   onSimulateRemainingPostseason: () => void;
   onStartPostseason: () => void;
   onStartPostseasonGame: () => void;
+  onStartNextSeason: () => void;
 }) {
   const state = league.postseasonState;
   const nextGame = getNextPostseasonGame(league);
   const hasPlayerNextGame = isPlayerTeamInNextPostseasonGame(league);
   const playerStillAlive = isPlayerStillInPostseason(league);
   const champion = state?.championTeamId ? getTeamById(league, state.championTeamId) : null;
+  const currentSeasonSummary = league.seasonSummaries.find((summary) => summary.seasonYear === league.seasonYear);
 
   if (league.seasonPhase === "regularComplete" && !state) {
     return (
@@ -434,7 +443,15 @@ function PostseasonPanel({
         <span>{postseasonStatusLabel(state.status)}</span>
       </div>
       {state.status === "complete" && champion ? (
-        <p className="champion-banner">年度總冠軍：{champion.name}</p>
+        <>
+          <p className="champion-banner">年度總冠軍：{champion.name}</p>
+          {currentSeasonSummary ? <SeasonAwardsPanel summary={currentSeasonSummary} /> : null}
+          <div className="postseason-actions">
+            <button className="primary-button" onClick={onStartNextSeason} type="button">
+              開始下一季
+            </button>
+          </div>
+        </>
       ) : null}
       <div className="postseason-series-grid">
         {state.challengeSeries ? <PostseasonSeriesCard league={league} series={state.challengeSeries} /> : null}
@@ -472,6 +489,42 @@ function PostseasonPanel({
       ) : null}
     </div>
   );
+}
+
+function SeasonAwardsPanel({ summary }: { summary: NonNullable<League["seasonSummaries"][number]> }) {
+  return (
+    <div className="season-awards-panel">
+      <h4>本季個人獎項</h4>
+      <div className="award-list">
+        {summary.awards.map((award) => (
+          <div className="award-card" key={award.id}>
+            <div>
+              <strong>{award.awardName}</strong>
+              <span>{award.teamName}｜{award.playerName}</span>
+            </div>
+            <p>{award.keyStats}</p>
+            <small>能力提升：{formatAwardGains(award.attributeGains)}</small>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function formatAwardGains(gains: AwardAttributeGain[]): string {
+  return gains.map((gain) => `${attributeLabel(gain.attribute)} +${gain.amount}`).join("、");
+}
+
+function attributeLabel(attribute: AwardAttributeGain["attribute"]): string {
+  if (attribute === "contact") return "打擊";
+  if (attribute === "power") return "長打";
+  if (attribute === "eye") return "選球";
+  if (attribute === "speed") return "速度";
+  if (attribute === "defense") return "守備";
+  if (attribute === "stuff") return "球威";
+  if (attribute === "control") return "控球";
+  if (attribute === "stamina") return "體力";
+  return "尾勁";
 }
 
 function PostseasonSeriesCard({ league, series }: { league: League; series: PostseasonSeries }) {

@@ -8,6 +8,7 @@ import {
   startPostseason,
 } from "./game/postseason";
 import { getNextOpponent, getPlayerTeam, playNextGame } from "./game/seasonEngine";
+import { startNextSeason } from "./game/seasonFinalization";
 import { loadOrCreateLeague, resetSaveGame, saveLeague } from "./storage/saveGame";
 import type { GameResult as GameResultType, League, Team } from "./types/baseball";
 
@@ -61,6 +62,16 @@ export default function App() {
     saveLeague(updatedLeague);
   };
 
+  const handleStartNextSeason = () => {
+    const updatedLeague = startNextSeason(league);
+    setLeague(updatedLeague);
+    saveLeague(updatedLeague);
+    setPendingLeague(null);
+    setCommittedResultId(null);
+    setLatestResult(null);
+    setView("overview");
+  };
+
   const handlePlaybackComplete = () => {
     if (!latestResult || !pendingLeague || committedResultId === latestResult.id) {
       return;
@@ -111,6 +122,7 @@ export default function App() {
       onStartGame={handleStartGame}
       onStartPostseason={handleStartPostseason}
       onStartPostseasonGame={handleStartPostseasonGame}
+      onStartNextSeason={handleStartNextSeason}
       onSimulateNextAiPostseasonGame={handleSimulateNextAiPostseasonGame}
       onSimulateRemainingPostseason={handleSimulateRemainingPostseason}
       onRestartLeague={handleRestartLeague}

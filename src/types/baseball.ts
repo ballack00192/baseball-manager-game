@@ -14,6 +14,16 @@ export type PostseasonRound = "challenge" | "taiwanSeries";
 export type PostseasonSeriesStatus = "pending" | "active" | "complete";
 export type PostseasonStatus = "notStarted" | "challenge" | "taiwanSeries" | "complete";
 export type PostseasonFormat = "splitChampions" | "halfSweep";
+export type SeasonAwardId =
+  | "annualMvp"
+  | "battingChampion"
+  | "homerunChampion"
+  | "rbiChampion"
+  | "bestPitcher"
+  | "eraChampion"
+  | "strikeoutChampion"
+  | "savesChampion"
+  | "taiwanSeriesMvp";
 export type DevelopmentAttribute =
   | "contact"
   | "power"
@@ -147,6 +157,14 @@ export interface League {
     batting: Record<string, PlayerSeasonBattingStats>;
     pitching: Record<string, PlayerSeasonPitchingStats>;
   };
+  careerRegularStats: {
+    batting: Record<string, PlayerSeasonBattingStats>;
+    pitching: Record<string, PlayerSeasonPitchingStats>;
+  };
+  careerPostseasonStats: {
+    batting: Record<string, PlayerSeasonBattingStats>;
+    pitching: Record<string, PlayerSeasonPitchingStats>;
+  };
   minorLeagueSeasonStats: {
     batting: Record<string, MinorLeagueSeasonBattingStats>;
     pitching: Record<string, MinorLeagueSeasonPitchingStats>;
@@ -154,6 +172,9 @@ export interface League {
   pitcherFatigue: Record<string, PitcherFatigueState>;
   developmentLog: DevelopmentLogEntry[];
   rosterTransactionLog: RosterTransactionLogEntry[];
+  seasonSummaries: SeasonSummary[];
+  awardHistory: SeasonAward[];
+  seasonAwardsAppliedYear?: number;
 }
 
 export interface ScheduledGame {
@@ -259,6 +280,45 @@ export interface RosterRecommendation {
   demotedPlayerName: string;
   score: number;
   reasons: string[];
+}
+
+export interface AwardAttributeGain {
+  attribute: DevelopmentAttribute;
+  amount: number;
+}
+
+export interface SeasonAward {
+  id: string;
+  seasonYear: number;
+  awardId: SeasonAwardId;
+  awardName: string;
+  playerId: string;
+  playerName: string;
+  teamId: string;
+  teamName: string;
+  keyStats: string;
+  attributeGains: AwardAttributeGain[];
+}
+
+export interface SeasonSummaryStanding {
+  teamId: string;
+  teamName: string;
+  wins: number;
+  losses: number;
+  ties: number;
+  winningPercentage: number;
+  rank: number;
+}
+
+export interface SeasonSummary {
+  seasonYear: number;
+  championTeamId?: string;
+  championTeamName?: string;
+  firstHalfChampionTeamId?: string;
+  secondHalfChampionTeamId?: string;
+  annualStandings: SeasonSummaryStanding[];
+  awards: SeasonAward[];
+  createdAt: string;
 }
 
 export interface BatterGameStats {

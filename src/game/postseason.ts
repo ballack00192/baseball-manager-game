@@ -13,6 +13,7 @@ import { applyPitcherFatigueForGameDay } from "./pitcherFatigue";
 import { applyGameRecordToSeasonStats, buildPlayedGameRecord } from "./playerStatsPersistence";
 import { createSeed } from "./random";
 import { advanceRotationsForResult } from "./seasonEngine";
+import { finalizeCompletedSeason } from "./seasonFinalization";
 import { buildPostseasonPreview, calculateStandings, getTeamById } from "./schedule";
 
 interface PostseasonSimulationResult {
@@ -358,7 +359,7 @@ function applyPostseasonResult(league: League, postseasonGame: PostseasonGame, r
     const taiwanSeries = updateSeriesWithResult(state.taiwanSeries, postseasonGame, result);
 
     if (taiwanSeries.status === "complete" && taiwanSeries.winnerTeamId) {
-      return {
+      return finalizeCompletedSeason({
         ...league,
         seasonPhase: "offseason",
         postseasonState: {
@@ -367,7 +368,7 @@ function applyPostseasonResult(league: League, postseasonGame: PostseasonGame, r
           taiwanSeries,
           championTeamId: taiwanSeries.winnerTeamId,
         },
-      };
+      });
     }
 
     return {
