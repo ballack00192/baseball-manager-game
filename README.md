@@ -62,6 +62,39 @@
 - Claude Code CLI
 - VS Code Remote WSL
 
+### 新 WSL 環境安裝 Node.js / npm
+
+如果新電腦或新 WSL Ubuntu 環境中還沒有 `node` / `npm`，在專案目錄執行 `npm run build` 可能會出現 `Command 'npm' not found`，並提示可使用 `sudo apt install npm`。本專案不建議直接使用 Ubuntu apt 安裝 npm，因為 apt 版本可能偏舊；建議使用 `nvm` 安裝 Node.js LTS，npm 會隨 Node.js 一起安裝。
+
+```bash
+sudo apt update
+sudo apt install -y curl ca-certificates git
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+source ~/.bashrc
+nvm install --lts
+nvm use --lts
+node -v
+npm -v
+```
+
+如果 `source ~/.bashrc` 後仍找不到 `nvm`，請關閉目前的 WSL terminal，重新開啟後再執行：
+
+```bash
+nvm install --lts
+nvm use --lts
+node -v
+npm -v
+```
+
+安裝完成後，在專案根目錄執行：
+
+```bash
+npm install
+npm run build
+```
+
+`npm install` 會依照 `package.json` / `package-lock.json` 安裝專案依賴。`npm run build` 會執行 TypeScript 檢查與 Vite build。如果 `npm install` 顯示 low severity vulnerability，先不要急著執行 `npm audit fix`，避免把套件版本調整混入非套件升級的 commit；除非本次任務明確要處理相依套件安全更新。
+
 ```bash
 npm install
 npm run dev

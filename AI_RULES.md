@@ -7,8 +7,10 @@
 3. 不建議將專案放在 `/mnt/c/Users/...`、Windows Documents 或其他 Windows 檔案系統路徑下開發。
 4. 避免在 `/mnt/c` 底下執行 `npm install`、`npm run build`、`codex`、`claude`。
 5. 開發工具包含 WSL Ubuntu、Git、Node.js / npm、React + TypeScript + Vite、Codex CLI、Claude Code CLI、VS Code Remote WSL。
-6. 修改功能、限制、啟動方式或開發流程時，必須同步更新 `README.md`、`AGENTS.md` 與 `AI_RULES.md`。
-7. 若修改 Claude Code 行為規則或 Claude Code 需要遵守的專案開發規則，也必須同步更新根目錄 `CLAUDE.md`。
+6. 新 WSL 環境若沒有 `node` / `npm`，建議使用 `nvm` 安裝 Node.js LTS 與 npm，不建議直接使用 `sudo apt install npm`，避免 Ubuntu apt 版本偏舊。
+7. `npm install` 會依照 `package.json` / `package-lock.json` 安裝專案依賴；若只顯示 low severity vulnerability，除非本次任務明確處理相依套件安全更新，否則不要直接執行 `npm audit fix`。
+8. 修改功能、限制、啟動方式或開發流程時，必須同步更新 `README.md`、`AGENTS.md` 與 `AI_RULES.md`。
+9. 若修改 Claude Code 行為規則或 Claude Code 需要遵守的專案開發規則，也必須同步更新根目錄 `CLAUDE.md`。
 
 ## 專案資料規則
 

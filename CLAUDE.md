@@ -16,6 +16,30 @@ npm run dev
 npm run build
 ```
 
+For a new WSL Ubuntu environment without `node` / `npm`, do not install npm with `sudo apt install npm`; Ubuntu apt versions can be outdated. Use `nvm` to install Node.js LTS and npm:
+
+```bash
+sudo apt update
+sudo apt install -y curl ca-certificates git
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+source ~/.bashrc
+nvm install --lts
+nvm use --lts
+node -v
+npm -v
+```
+
+If `nvm` is still unavailable after `source ~/.bashrc`, close and reopen the WSL terminal, then run:
+
+```bash
+nvm install --lts
+nvm use --lts
+node -v
+npm -v
+```
+
+`npm install` installs dependencies from `package.json` / `package-lock.json`. `npm run build` runs TypeScript checks and the Vite build. If `npm install` reports a low severity vulnerability, do not run `npm audit fix` during unrelated work unless the task explicitly asks for dependency security updates.
+
 After every implementation change, run:
 
 ```bash

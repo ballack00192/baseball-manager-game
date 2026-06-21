@@ -38,6 +38,8 @@
 - 專案建議放在 WSL Linux 檔案系統，不建議放在 `/mnt/c/Users/...`、Windows Documents 或其他 Windows 檔案系統路徑下開發。
 - 不要假設 Windows 路徑是主要開發目錄。
 - 開發工具包含 WSL Ubuntu、Git、Node.js / npm、React + TypeScript + Vite、Codex CLI、Claude Code CLI、VS Code Remote WSL。
+- 新 WSL 環境若沒有 `node` / `npm`，建議使用 `nvm` 安裝 Node.js LTS 與 npm，不建議在專案中直接使用 `sudo apt install npm`，因為 Ubuntu apt 版本可能偏舊。
+- 安裝專案依賴使用 `npm install`，會依照 `package.json` / `package-lock.json` 安裝；若只看到 low severity vulnerability，不要在非套件升級任務中直接執行 `npm audit fix`。
 - 避免在 `/mnt/c` 底下執行 `npm install`、`npm run build`、`codex` 或 `claude`。
 - 若使用 Claude Code CLI，根目錄 `CLAUDE.md` 是 Claude Code 專案指令檔，內容必須與本檔與 `AI_RULES.md` 保持一致。
 
