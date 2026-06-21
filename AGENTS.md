@@ -19,6 +19,8 @@
 - 比賽頁 UI 顯示元件應保持元件化，例如壘包圖與 B/S/O 指示燈應拆成獨立 component。
 - 比賽狀態顯示應直接使用目前已揭露 state，不得為 UI 重新推導不必要的播放邏輯。
 - 投打對戰卡片只能使用目前已揭露事件或賽前 lineup identity，不得用未播放事件推導未來打者。
+- 比賽戰術設定應使用草稿狀態，按「儲存設定」才更新正式設定；設定只影響之後新產生的 `GameResult`，不得影響已產生、播放中或重新播放中的比賽。
+- 球員卡 / 球員詳細頁是只讀 UI，不得修改 league state、重算獎項、觸發成長或模擬比賽。
 - 球員列表應優先顯示賽季成績；能力值應透過 tooltip 或球員詳情呈現，不應預設直接塞滿總覽表。
 - 不得用能力值假裝成成績，例如不得用 `defense` 代替守備率。
 - 球員列表的一軍野手、一軍投手、二軍野手、二軍投手應維持各自獨立 scroll container，並使用 sticky header 方便對照欄位。
@@ -56,6 +58,7 @@
 - 播放模式只控制如何呈現已模擬完成的比賽事件，不得在播放中重新模擬比賽。
 - 同一場比賽的逐半局、逐球、重新播放、暫停、繼續、速度切換與模式切換都必須使用同一份 `GameResult`。
 - `GameResult` 可以預先存在，但 UI 不得提前揭露未播放事件、最終比分、勝敗、完整 Box Score 或完整球員統計。
+- 比賽播放完成後，「返回球隊總覽」按鈕位於「比賽播放控制」卡片中，與「重新播放本場比賽」並列；比賽未完成前不得提供會破壞 pendingLeague 的返回提交操作。
 - 播放中只能顯示 `eventCursor` 已揭露的資訊。
 - Live Box Score、Live 打者統計與 Live 投手統計必須從 `visibleEvents` 推導。
 - 播放中禁止直接使用 `finalScore`、`result.lines`、`boxScore`、`playerStats`、`battingStats` 或 `pitchingStats` 顯示 Live 資訊。
@@ -92,6 +95,7 @@
 - 二軍成長只能作用於 `rosterStatus === "minor"` 的球員，且不得繞過 pendingLeague / playback complete 保存流程。
 - `developmentLog` 與 `rosterTransactionLog` 必須限制保留筆數，避免 localStorage 無限膨脹。
 - 新增統計欄位時必須同步考慮舊 localStorage 存檔 migration。
+- 新增或修改 `team.strategy` 時必須提供舊存檔 migration fallback，預設值為標準 / 均衡。
 - 盜壘與盜壘失敗欄位目前可保留為 0，除非另行實作盜壘事件。
 
 ## Roster 規則
@@ -153,4 +157,5 @@
 - 修改功能、限制、啟動方式或開發流程時，要同步更新 `README.md` 與 `AI_RULES.md`。
 - 修改專案規則或 AI 協作規範時，要同步更新 `AGENTS.md` 與 `AI_RULES.md`。
 - 若修改 Claude Code 行為規則或 Claude Code 需要遵守的專案開發規則，也要同步更新 `CLAUDE.md`。
+- `feature/strategy-and-player-card` 分支包含比賽前戰術設定、球員卡與播放完成返回按鈕位置調整；相關 UI 優化不得破壞 `pendingLeague`、no-spoiler、`visibleEvents`、`eventCursor` 或保存流程。
 - 若新增真實資料來源、外部 API 或授權內容，必須先停止並重新確認需求；目前 MVP 不允許此類內容。

@@ -313,6 +313,11 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
           <button className="ghost-button" onClick={handleReplay} type="button">
             重新播放本場比賽
           </button>
+          {isComplete ? (
+            <button className="primary-button" onClick={onBack} type="button">
+              返回球隊總覽
+            </button>
+          ) : null}
         </div>
       </section>
 
@@ -414,14 +419,6 @@ export function GameResult({ result, playerTeamId, onBack, onPlaybackComplete }:
           <PitchingTable title={result.homeTeamName} rows={homePitching} />
         </div>
       </section>
-
-      {isComplete ? (
-        <section className="page-actions">
-          <button className="primary-button" onClick={onBack} type="button">
-            返回球隊總覽
-          </button>
-        </section>
-      ) : null}
     </main>
   );
 }

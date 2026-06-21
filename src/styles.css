@@ -509,6 +509,92 @@ h3 {
   padding-left: 1.2rem;
 }
 
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(23, 32, 25, 0.45);
+}
+
+.player-card-modal {
+  width: min(920px, 100%);
+  max-height: min(840px, calc(100vh - 48px));
+  overflow: auto;
+  border: 1px solid #c4d0bc;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 24px 80px rgba(23, 32, 25, 0.28);
+}
+
+.player-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 1rem;
+  border-bottom: 1px solid #d7dfd2;
+  background: #f8faf5;
+}
+
+.player-card-header h2,
+.player-card-header p {
+  margin-bottom: 0.35rem;
+}
+
+.player-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 1rem;
+}
+
+.player-card-grid section,
+.player-card-awards {
+  border: 1px solid #d7dfd2;
+  border-radius: 8px;
+  background: #f8faf5;
+  padding: 0.85rem;
+}
+
+.player-card-grid h3,
+.player-card-grid p,
+.player-card-awards h3 {
+  margin-bottom: 0.45rem;
+}
+
+.player-card-stat-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+}
+
+.player-card-stat-list dt {
+  color: #60705f;
+  font-weight: 800;
+}
+
+.player-card-stat-list dd {
+  margin: 0;
+  color: #172019;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}
+
+.player-card-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.player-card-awards {
+  margin: 0 1rem 1rem;
+}
+
 .player-table-scroll {
   max-height: 360px;
   overflow: auto;
@@ -555,10 +641,30 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
-.player-name-tooltip {
-  cursor: help;
+.player-name-tooltip,
+.player-name-button {
   text-decoration: underline dotted #7e9677;
   text-underline-offset: 3px;
+}
+
+.player-name-tooltip {
+  cursor: help;
+}
+
+.player-name-button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #215c37;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+
+.player-name-button:hover {
+  color: #173f28;
 }
 
 .roster-swap-panel {
@@ -735,6 +841,40 @@ h3 {
 
 .season-info-grid strong {
   color: #172019;
+}
+
+.strategy-note {
+  margin: 0;
+  padding: 1rem 1rem 0;
+  color: #60705f;
+  font-weight: 800;
+}
+
+.strategy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 1rem;
+}
+
+.strategy-grid label {
+  display: grid;
+  gap: 0.35rem;
+  color: #60705f;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.strategy-grid select {
+  width: 100%;
+  padding: 0 0.75rem;
+}
+
+.strategy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 1rem 1rem;
 }
 
 .regular-complete-panel {
@@ -1089,6 +1229,8 @@ h3 {
   .status-summary,
   .status-visuals,
   .season-info-grid,
+  .strategy-grid,
+  .player-card-grid,
   .award-list {
     grid-template-columns: 1fr;
   }
