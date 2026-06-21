@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import type { AwardAttributeGain, League, PitcherPosition, PostseasonSeries, RosterRecommendation, Team } from "../types/baseball";
+import type {
+  AwardAttributeGain,
+  League,
+  PitcherPosition,
+  PostseasonSeries,
+  RosterRecommendation,
+  Team,
+  TeamStrategy,
+} from "../types/baseball";
 import { recordLabel } from "../game/statCalculator";
 import {
   isRosterLocked,
@@ -21,12 +29,14 @@ import {
   scheduleGameLabel,
 } from "../game/schedule";
 import { getNextPostseasonGame, isPlayerTeamInNextPostseasonGame } from "../game/postseason";
+import { DEFAULT_TEAM_STRATEGY, normalizeTeamStrategy } from "../game/teamStrategy";
 import { PlayerTable } from "./PlayerTable";
 import { LeagueStandings } from "./LeagueStandings";
 import { RecentLeagueActivity } from "./RecentLeagueActivity";
 import { RosterRecommendationsPanel } from "./RosterRecommendationsPanel";
 import { LineupEditor } from "./LineupEditor";
 import { CollapsibleSection } from "./CollapsibleSection";
+import { PlayerCard } from "./PlayerCard";
 
 interface TeamOverviewProps {
   league: League;
@@ -60,6 +70,7 @@ export function TeamOverview({
   onRestartLeague,
 }: TeamOverviewProps) {
   const [selectedMinorPlayerId, setSelectedMinorPlayerId] = useState<string | null>(null);
+  const [selectedPlayerCardId, setSelectedPlayerCardId] = useState<string | null>(null);
   const [rosterMessage, setRosterMessage] = useState<string | null>(null);
   const [dismissedRecommendationIds, setDismissedRecommendationIds] = useState<string[]>([]);
   const todayGames = getScheduledGamesForDay(league);
@@ -74,6 +85,9 @@ export function TeamOverview({
       ),
     [dismissedRecommendationIds, league, playerTeam],
   );
+  const selectedPlayerCard = selectedPlayerCardId
+    ? playerTeam.players.find((player) => player.id === selectedPlayerCardId) ?? null
+    : null;
 
   useEffect(
     () => {
@@ -226,6 +240,14 @@ export function TeamOverview({
     setRosterMessage("已更新先發輪值順序");
   };
 
+  const handleStrategySave = (strategy: TeamStrategy) => {
+    commitRosterChange({
+      ...playerTeam,
+      strategy,
+    });
+    setRosterMessage("已儲存比賽戰術設定，下一場新產生的比賽會套用");
+  };
+
   return (
     <main className="layout">
       <header className="topbar">
@@ -274,6 +296,11 @@ export function TeamOverview({
         playerScheduledGame={playerScheduledGame}
         postseasonPreview={postseasonPreview}
       />
+      <StrategySettingsPanel
+        disabled={lineupEditingDisabled}
+        onSave={handleStrategySave}
+        strategy={playerTeam.strategy}
+      />
       <PostseasonPanel
         league={league}
         onSimulateNextAiPostseasonGame={onSimulateNextAiPostseasonGame}
@@ -307,6 +334,7 @@ export function TeamOverview({
             minorBattingStats={league.minorLeagueSeasonStats.batting}
             minorPitchingStats={league.minorLeagueSeasonStats.pitching}
             onCancelRosterSwap={handleCancelSwap}
+            onOpenPlayerCard={setSelectedPlayerCardId}
             onPromoteRequest={handlePromoteRequest}
             onPitcherRoleChange={handlePitcherRoleChange}
             onSwapWithMajor={handleSwap}
@@ -329,7 +357,136 @@ export function TeamOverview({
           />
         </div>
       </div>
+      {selectedPlayerCard ? (
+        <PlayerCard
+          league={league}
+          onClose={() => setSelectedPlayerCardId(null)}
+          player={selectedPlayerCard}
+        />
+      ) : null}
     </main>
+  );
+}
+
+function StrategySettingsPanel({
+  disabled,
+  onSave,
+  strategy,
+}: {
+  disabled: boolean;
+  onSave: (strategy: TeamStrategy) => void;
+  strategy?: TeamStrategy;
+}) {
+  const normalizedStrategy = normalizeTeamStrategy(strategy);
+  const [draft, setDraft] = useState<TeamStrategy>(normalizedStrategy);
+
+  useEffect(() => {
+    setDraft(normalizedStrategy);
+  }, [
+    normalizedStrategy.starterHook,
+    normalizedStrategy.bullpenUsage,
+    normalizedStrategy.closerUsage,
+    normalizedStrategy.offenseStyle,
+    normalizedStrategy.baserunningRisk,
+  ]);
+
+  const updateDraft = <Key extends keyof TeamStrategy>(key: Key, value: TeamStrategy[Key]) => {
+    setDraft((current) => ({
+      ...current,
+      [key]: value,
+    }));
+  };
+
+  return (
+    <CollapsibleSection
+      className="strategy-panel"
+      id="team-strategy"
+      subtitle="每場比賽開始前調整，影響之後產生的比賽"
+      title="比賽戰術設定"
+    >
+      {disabled ? (
+        <p className="strategy-note">
+          目前已有 pendingLeague 或玩家比賽播放尚未完成，設定暫停修改；本場已產生的 GameResult 不會受之後調整影響。
+        </p>
+      ) : (
+        <p className="strategy-note">設定只會套用在下一次新產生的比賽，重新播放本場比賽不會重新套用。</p>
+      )}
+      <div className="strategy-grid">
+        <label>
+          先發投手續投傾向
+          <select
+            disabled={disabled}
+            onChange={(event) => updateDraft("starterHook", event.target.value as TeamStrategy["starterHook"])}
+            value={draft.starterHook}
+          >
+            <option value="conservative">保守：較早換下先發</option>
+            <option value="balanced">標準：依目前邏輯</option>
+            <option value="aggressive">積極：讓先發多投一些</option>
+          </select>
+        </label>
+        <label>
+          牛棚使用傾向
+          <select
+            disabled={disabled}
+            onChange={(event) => updateDraft("bullpenUsage", event.target.value as TeamStrategy["bullpenUsage"])}
+            value={draft.bullpenUsage}
+          >
+            <option value="conservative">保守：少用牛棚，避免過度疲勞</option>
+            <option value="balanced">標準：依目前邏輯</option>
+            <option value="aggressive">積極：更早使用牛棚</option>
+          </select>
+        </label>
+        <label>
+          終結者使用規則
+          <select
+            disabled={disabled}
+            onChange={(event) => updateDraft("closerUsage", event.target.value as TeamStrategy["closerUsage"])}
+            value={draft.closerUsage}
+          >
+            <option value="saveOnly">救援限定：只在明確救援情境使用</option>
+            <option value="ninthLead">九局領先：第 9 局領先優先使用</option>
+            <option value="flexible">彈性使用：第 8 局後關鍵領先也可使用</option>
+          </select>
+        </label>
+        <label>
+          進攻傾向
+          <select
+            disabled={disabled}
+            onChange={(event) => updateDraft("offenseStyle", event.target.value as TeamStrategy["offenseStyle"])}
+            value={draft.offenseStyle}
+          >
+            <option value="balanced">均衡</option>
+            <option value="contact">求上壘 / 確實擊球</option>
+            <option value="power">長打優先</option>
+          </select>
+        </label>
+        <label>
+          跑壘 / 盜壘傾向
+          <select
+            disabled={disabled}
+            onChange={(event) => updateDraft("baserunningRisk", event.target.value as TeamStrategy["baserunningRisk"])}
+            value={draft.baserunningRisk}
+          >
+            <option value="conservative">保守</option>
+            <option value="balanced">標準</option>
+            <option value="aggressive">積極</option>
+          </select>
+        </label>
+      </div>
+      <div className="strategy-actions">
+        <button className="primary-button" disabled={disabled} onClick={() => onSave(draft)} type="button">
+          儲存設定
+        </button>
+        <button
+          className="ghost-button"
+          disabled={disabled}
+          onClick={() => setDraft(DEFAULT_TEAM_STRATEGY)}
+          type="button"
+        >
+          重設為標準
+        </button>
+      </div>
+    </CollapsibleSection>
   );
 }
 

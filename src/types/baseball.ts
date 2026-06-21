@@ -14,6 +14,10 @@ export type PostseasonRound = "challenge" | "taiwanSeries";
 export type PostseasonSeriesStatus = "pending" | "active" | "complete";
 export type PostseasonStatus = "notStarted" | "challenge" | "taiwanSeries" | "complete";
 export type PostseasonFormat = "splitChampions" | "halfSweep";
+export type PitcherUsageStrategy = "conservative" | "balanced" | "aggressive";
+export type CloserUsageStrategy = "saveOnly" | "ninthLead" | "flexible";
+export type OffenseStyleStrategy = "balanced" | "contact" | "power";
+export type BaserunningRiskStrategy = "conservative" | "balanced" | "aggressive";
 export type SeasonAwardId =
   | "annualMvp"
   | "battingChampion"
@@ -135,6 +139,15 @@ export interface Team {
   startingRotation: string[];
   rotationIndex: number;
   record: TeamRecord;
+  strategy: TeamStrategy;
+}
+
+export interface TeamStrategy {
+  starterHook: PitcherUsageStrategy;
+  bullpenUsage: PitcherUsageStrategy;
+  closerUsage: CloserUsageStrategy;
+  offenseStyle: OffenseStyleStrategy;
+  baserunningRisk: BaserunningRiskStrategy;
 }
 
 export interface League {

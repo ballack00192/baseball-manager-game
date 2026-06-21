@@ -4,6 +4,7 @@ import { createRng, createSeed } from "./random";
 import { generateTeamPlayers } from "./playerGenerator";
 import { buildDefaultLineup, buildStartingRotation, validateMajorRoster } from "./rosterManagement";
 import { generateRegularSeasonSchedule, REGULAR_SEASON_GAMES_PER_TEAM } from "./schedule";
+import { DEFAULT_TEAM_STRATEGY } from "./teamStrategy";
 
 export function createTeam(index: number, seed: number, usedNames: Set<string>): Team {
   const rng = createRng(seed + index * 997);
@@ -30,6 +31,7 @@ export function createTeam(index: number, seed: number, usedNames: Set<string>):
       losses: 0,
       ties: 0,
     },
+    strategy: DEFAULT_TEAM_STRATEGY,
   };
   team.startingRotation = buildStartingRotation(team);
   const rosterError = validateMajorRoster(team);

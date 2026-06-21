@@ -41,6 +41,7 @@ interface PlayerTableProps {
   onSwapWithMajor: (playerId: string) => void;
   onPitcherRoleChange: (playerId: string, position: PitcherPosition) => void;
   onCancelRosterSwap: () => void;
+  onOpenPlayerCard?: (playerId: string) => void;
 }
 
 export function PlayerTable({
@@ -58,6 +59,7 @@ export function PlayerTable({
   onSwapWithMajor,
   onPitcherRoleChange,
   onCancelRosterSwap,
+  onOpenPlayerCard,
 }: PlayerTableProps) {
   const selectedMinorPlayer = selectedMinorPlayerId
     ? players.find((player) => player.id === selectedMinorPlayerId)
@@ -91,6 +93,7 @@ export function PlayerTable({
         scrollClassName="major-table-scroll"
         players={majorBatters}
         battingStats={battingStats}
+        onOpenPlayerCard={onOpenPlayerCard}
         renderAction={(player) =>
           selectedMinorPlayer?.role === "batter" ? (
             <RosterAction
@@ -108,6 +111,7 @@ export function PlayerTable({
         scrollClassName="major-table-scroll"
         pitchingStats={pitchingStats}
         players={majorPitchers}
+        onOpenPlayerCard={onOpenPlayerCard}
         onPitcherRoleChange={onPitcherRoleChange}
         pitcherFatigue={pitcherFatigue}
         startingRotation={startingRotation}
@@ -129,6 +133,7 @@ export function PlayerTable({
         scrollClassName="minor-table-scroll"
         players={minorBatters}
         battingStats={minorBattingStats}
+        onOpenPlayerCard={onOpenPlayerCard}
         renderAction={(player) => (
           <RosterAction
             currentGamesPlayed={currentGamesPlayed}
@@ -145,6 +150,7 @@ export function PlayerTable({
         scrollClassName="minor-table-scroll"
         pitchingStats={minorPitchingStats}
         players={minorPitchers}
+        onOpenPlayerCard={onOpenPlayerCard}
         onPitcherRoleChange={onPitcherRoleChange}
         pitcherFatigue={pitcherFatigue}
         startingRotation={startingRotation}
@@ -194,11 +200,13 @@ function BatterTable({
   battingStats,
   renderAction,
   scrollClassName,
+  onOpenPlayerCard,
 }: {
   players: Player[];
   battingStats: Record<string, BattingRateStats>;
   renderAction: (player: Player) => ReactNode;
   scrollClassName: string;
+  onOpenPlayerCard?: (playerId: string) => void;
 }) {
   return (
       <div className={`table-wrap player-table-scroll ${scrollClassName}`}>
@@ -227,9 +235,14 @@ function BatterTable({
               return (
                 <tr key={player.id}>
                   <td>
-                    <span className="player-name-tooltip" title={batterTooltip(player)}>
+                    <button
+                      className="player-name-button"
+                      onClick={() => onOpenPlayerCard?.(player.id)}
+                      title={batterTooltip(player)}
+                      type="button"
+                    >
                       {player.name}
-                    </span>
+                    </button>
                   </td>
                   <td className="numeric-cell">{player.age}</td>
                   <td>{player.position}</td>
@@ -262,6 +275,7 @@ function PitcherTable({
   scrollClassName,
   showPitchingRecord = true,
   startingRotation,
+  onOpenPlayerCard,
 }: {
   players: Player[];
   pitchingStats: Record<string, PitchingRateStats>;
@@ -271,6 +285,7 @@ function PitcherTable({
   scrollClassName: string;
   showPitchingRecord?: boolean;
   startingRotation: string[];
+  onOpenPlayerCard?: (playerId: string) => void;
 }) {
   return (
       <div className={`table-wrap player-table-scroll ${scrollClassName}`}>
@@ -317,9 +332,14 @@ function PitcherTable({
               return (
                 <tr key={player.id}>
                   <td>
-                    <span className="player-name-tooltip" title={pitcherTooltip(player)}>
+                    <button
+                      className="player-name-button"
+                      onClick={() => onOpenPlayerCard?.(player.id)}
+                      title={pitcherTooltip(player)}
+                      type="button"
+                    >
                       {player.name}
-                    </span>
+                    </button>
                   </td>
                   <td className="numeric-cell">{player.age}</td>
                   <td>{player.position}</td>

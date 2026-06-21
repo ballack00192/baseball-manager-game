@@ -21,6 +21,7 @@ import {
 import { formatInningsPitched } from "../game/statCalculator";
 import { calculateBatterRates, calculatePitcherRates, formatAverage, formatDecimal } from "../game/seasonStatFormatters";
 import { CollapsibleSection } from "./CollapsibleSection";
+import { PlayerCard } from "./PlayerCard";
 
 type CareerKind = "batters" | "pitchers";
 type BatterSortKey = "HR" | "RBI" | "H" | "OPS" | "AVG" | "PA";
@@ -298,6 +299,9 @@ export function RecordsPage({ league, onBack }: RecordsPageProps) {
           <p className="empty-note">尚未選擇球員。</p>
         )}
       </CollapsibleSection>
+      {selectedPlayer ? (
+        <PlayerCard league={league} onClose={() => setSelectedPlayerId(null)} player={selectedPlayer} />
+      ) : null}
     </main>
   );
 }

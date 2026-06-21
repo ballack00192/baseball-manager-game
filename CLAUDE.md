@@ -151,12 +151,16 @@ Do not add npm packages or edit `package.json` unless the task explicitly requir
 - Player tables should show season stats first; ability values belong in tooltip or detail views.
 - Do not use ability values as fake stats, such as using `defense` as fielding percentage.
 - Major batters, major pitchers, minor batters, and minor pitchers should keep independent scroll containers with sticky headers.
+- Pre-game team strategy uses draft state and only affects future newly generated `GameResult` objects. It must not affect already generated, currently playing, or replayed games.
+- Player cards are read-only UI. Opening a player card must not mutate league state, recalculate awards, trigger development, or simulate games.
+- After playback completes, the "返回球隊總覽" button belongs in the playback controls card next to "重新播放本場比賽"; unfinished games must not expose a return action that breaks pendingLeague timing.
 - Do not change `GameResult`, `pendingLeague`, no-spoiler, playback, or simulation logic for cosmetic UI work.
 
 ## Documentation Rules
 
 - When changing features, limitations, startup instructions, or development workflow, update `README.md`, `AGENTS.md`, and `AI_RULES.md`.
 - When changing Claude Code behavior rules or project development rules relevant to Claude Code, also update `CLAUDE.md`.
+- The `feature/strategy-and-player-card` branch contains the pre-game strategy settings, read-only player card, and playback-complete return-button placement work. These changes must preserve `pendingLeague`, no-spoiler, `visibleEvents`, `eventCursor`, and save timing.
 - If a request would add real data sources, external APIs, licensed content, or real professional baseball data, stop and confirm requirements first. The current MVP does not allow that content.
 
 ## Before Making Changes

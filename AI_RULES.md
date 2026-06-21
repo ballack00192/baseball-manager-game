@@ -65,6 +65,8 @@
 22. 生涯統計必須依 `gameType` 分成例行賽與季後賽，不得在開始下一季時清空。
 23. 總冠軍產生後才可建立 SeasonSummary、頒發獎項與套用獎項能力成長；不得在玩家總冠軍賽播放完成前提前執行。
 24. 獎項能力成長可以突破 100，但普通訓練與二軍成長仍必須維持 100 上限。
+25. 比賽前戰術設定只可在新產生 `GameResult` 時讀取；不得影響已產生、播放中或重新播放中的比賽。
+26. 戰術設定不得破壞 seed-based RNG、`pendingLeague`、no-spoiler、`visibleEvents`、`eventCursor` 或比賽保存流程。
 
 ## UI 規則
 
@@ -121,6 +123,9 @@
 47. 重新播放同一場不得重複累積 pitcher fatigue；fatigue 只能隨 pendingLeague 在播放完成後保存。
 48. 不得為疲勞功能改勝敗投 / HLD / SV 主判定或 responsiblePitcher 邏輯。
 49. 本階段不做傷病、完整休息天數限制、跳過疲勞先發、牛棚排序 UI 或玩家手動換投。
+50. 球隊總覽的「比賽戰術設定」使用草稿狀態，按「儲存設定」才更新正式 `team.strategy`；有 pendingLeague 或玩家比賽尚未完成時不得修改正式戰術。
+51. 球員卡是只讀 UI，只能讀取既有 League、球員、賽季、生涯、獎項、冷卻與成長紀錄；不得修改 league state、重算獎項、觸發成長或模擬比賽。
+52. 比賽播放完成後，「返回球隊總覽」按鈕應位於播放控制卡片中；比賽未完成前不得提供會造成 pendingLeague 提前提交或丟失的返回操作。
 
 ## Season / Schedule 規則
 

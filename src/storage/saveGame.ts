@@ -3,6 +3,7 @@ import { createLeague } from "../game/teamGenerator";
 import { rebuildLineupAndPitchers } from "../game/rosterManagement";
 import { normalizePitcherFatigueState } from "../game/pitcherFatigue";
 import { REGULAR_SEASON_GAMES_PER_TEAM, generateRegularSeasonSchedule } from "../game/schedule";
+import { normalizeTeamStrategy } from "../game/teamStrategy";
 
 const SAVE_KEY = "fictional-baseball-manager-mvp";
 
@@ -136,11 +137,13 @@ function migrateTeam(team: Team): Team {
       return rebuildLineupAndPitchers({
         ...team,
         players,
+        strategy: normalizeTeamStrategy(team.strategy),
       });
     } catch {
       return {
         ...team,
         players,
+        strategy: normalizeTeamStrategy(team.strategy),
       };
     }
   }
@@ -150,12 +153,14 @@ function migrateTeam(team: Team): Team {
       ...team,
       players,
       lineup: [],
+      strategy: normalizeTeamStrategy(team.strategy),
     });
   } catch {
     return {
       ...team,
       players,
       lineup: [],
+      strategy: normalizeTeamStrategy(team.strategy),
     };
   }
 }
