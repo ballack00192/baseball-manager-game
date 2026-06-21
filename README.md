@@ -59,6 +59,7 @@
 - Node.js / npm
 - React + TypeScript + Vite
 - Codex CLI
+- Claude Code CLI
 - VS Code Remote WSL
 
 ```bash
@@ -106,9 +107,84 @@ codex
 提交並推送變更：
 
 ```bash
-git add README.md AGENTS.md AI_RULES.md
+git add README.md AGENTS.md AI_RULES.md CLAUDE.md
 git commit -m "docs: update WSL Codex development workflow"
 git push
+```
+
+## AI 開發：新對話初始化 Prompt
+
+當 Codex CLI、Claude Code CLI 或其他 AI coding agent 開新 session，且不能 resume 舊 session 時，第一個 prompt 應先要求 AI 讀取專案文件與核心程式，只做專案上下文初始化，不要直接修改功能。這樣可以讓 AI 先理解目前的架空資料規則、no-spoiler 播放流程、pendingLeague 保存邊界、賽季 / 季後賽流程與敏感區域，避免在不了解專案狀態時亂改。
+
+新 session 第一個 prompt 應要求 AI 讀取 `README.md`、`AGENTS.md`、`AI_RULES.md`，若使用 Claude Code 也讀 `CLAUDE.md`，並讀核心 TypeScript 型別與遊戲流程檔案後回覆專案狀態摘要。這個初始化階段不得修改檔案、不得 commit、不得重設 localStorage，也不得改 no-spoiler、pendingLeague、GameResult、比賽模擬、季後賽、獎項結算或生涯數據累積等敏感流程。
+
+可直接複製以下 prompt 作為新 AI coding session 的第一個指令：
+
+```text
+我正在開發一款 React + TypeScript + Vite 的純文字架空棒球經營模擬遊戲。Repo：ballack00192/baseball-manager-game。
+
+這是新的 AI coding session，不能 resume 舊 session。請先只做「專案上下文初始化」，不要修改任何檔案，不要 commit，不要新增功能。
+
+請先閱讀並整理以下檔案與程式結構：
+
+- README.md
+- AGENTS.md
+- AI_RULES.md
+- CLAUDE.md，如果存在
+- package.json
+- src/types/baseball.ts
+- src/App.tsx
+- src/game/teamGenerator.ts
+- src/game/seasonEngine.ts
+- src/game/gameEngine.ts
+- src/game/rosterManagement.ts
+- src/game/aiRosterManagement.ts
+- src/game/postseason.ts
+- src/game/seasonAwards.ts，如果存在
+- src/game/recordBook.ts，如果存在
+- src/storage/saveGame.ts
+- src/components/TeamOverview.tsx
+- src/components/LineupEditor.tsx，如果存在
+- src/components/RecordsPage.tsx，如果存在
+- src/components/CollapsibleSection.tsx，如果存在
+- src/styles.css
+
+請回覆目前專案狀態摘要，包含：
+
+1. 目前已完成的主要功能。
+2. League / Team / Player / GameResult 的核心資料模型。
+3. 目前賽季流程：
+   - 例行賽
+   - 上下半季
+   - 季後挑戰賽
+   - 總冠軍賽
+   - offseason
+   - 下一季啟動
+4. pendingLeague / no-spoiler / visibleEvents / eventCursor 的保存與播放規則。
+5. 玩家球隊與 AI 球隊的升降規則。
+6. lineup / DH / 相容守位 / 先發棒次編輯器規則。
+7. 投手角色、先發輪值、疲勞、勝敗投 / HLD / SV 規則。
+8. 個人獎項、獎項能力成長、生涯數據、歷年紀錄頁目前怎麼做。
+9. 目前 UI 結構：
+   - 球隊總覽
+   - 可收合卡片
+   - 先發陣容 / 棒次編輯
+   - 紀錄館
+10. 目前文件中明確禁止改動或需要保護的流程。
+11. 後續開發時最容易踩雷的地方。
+
+重要規則：
+
+- 這次只讀檔與整理上下文。
+- 不要修改任何檔案。
+- 不要執行破壞性指令。
+- 不要重設 localStorage。
+- 不要改 GameResult、no-spoiler、pendingLeague、比賽模擬、季後賽、獎項結算或生涯數據累積邏輯。
+- 所有資料都必須是架空球隊、架空球員、架空聯盟，不得使用真實職棒資料、真實球隊、真實球員或 logo。
+- 之後每次實作功能時，都要同步更新 README.md、AGENTS.md、AI_RULES.md；如果有 Claude Code 專案規則相關異動，也要同步更新 CLAUDE.md。
+- 若需求有模糊或可能歧義之處，請先提出確認問題，不要自行假設後直接改。
+- 每次修改完成後都要跑 npm run build。
+- 回覆最後請列出「我已讀到的關鍵檔案」與「目前不建議碰的敏感區域」。
 ```
 
 ## Build

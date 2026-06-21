@@ -37,8 +37,9 @@
 - 預設在 WSL 專案根目錄工作，例如 `~/projects/baseball-manager-game`。
 - 專案建議放在 WSL Linux 檔案系統，不建議放在 `/mnt/c/Users/...`、Windows Documents 或其他 Windows 檔案系統路徑下開發。
 - 不要假設 Windows 路徑是主要開發目錄。
-- 開發工具包含 WSL Ubuntu、Git、Node.js / npm、React + TypeScript + Vite、Codex CLI、VS Code Remote WSL。
-- 避免在 `/mnt/c` 底下執行 `npm install`、`npm run build` 或 `codex`。
+- 開發工具包含 WSL Ubuntu、Git、Node.js / npm、React + TypeScript + Vite、Codex CLI、Claude Code CLI、VS Code Remote WSL。
+- 避免在 `/mnt/c` 底下執行 `npm install`、`npm run build`、`codex` 或 `claude`。
+- 若使用 Claude Code CLI，根目錄 `CLAUDE.md` 是 Claude Code 專案指令檔，內容必須與本檔與 `AI_RULES.md` 保持一致。
 
 ## Game Engine 要求
 
@@ -149,4 +150,5 @@
 
 - 修改功能、限制、啟動方式或開發流程時，要同步更新 `README.md` 與 `AI_RULES.md`。
 - 修改專案規則或 AI 協作規範時，要同步更新 `AGENTS.md` 與 `AI_RULES.md`。
+- 若修改 Claude Code 行為規則或 Claude Code 需要遵守的專案開發規則，也要同步更新 `CLAUDE.md`。
 - 若新增真實資料來源、外部 API 或授權內容，必須先停止並重新確認需求；目前 MVP 不允許此類內容。

@@ -5,9 +5,10 @@
 1. 主要開發環境為 WSL Ubuntu。
 2. 主要開發路徑為 WSL Linux filesystem，例如 `~/projects/baseball-manager-game`。
 3. 不建議將專案放在 `/mnt/c/Users/...`、Windows Documents 或其他 Windows 檔案系統路徑下開發。
-4. 避免在 `/mnt/c` 底下執行 `npm install`、`npm run build`、`codex`。
-5. 開發工具包含 WSL Ubuntu、Git、Node.js / npm、React + TypeScript + Vite、Codex CLI、VS Code Remote WSL。
+4. 避免在 `/mnt/c` 底下執行 `npm install`、`npm run build`、`codex`、`claude`。
+5. 開發工具包含 WSL Ubuntu、Git、Node.js / npm、React + TypeScript + Vite、Codex CLI、Claude Code CLI、VS Code Remote WSL。
 6. 修改功能、限制、啟動方式或開發流程時，必須同步更新 `README.md`、`AGENTS.md` 與 `AI_RULES.md`。
+7. 若修改 Claude Code 行為規則或 Claude Code 需要遵守的專案開發規則，也必須同步更新根目錄 `CLAUDE.md`。
 
 ## 專案資料規則
 
