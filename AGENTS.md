@@ -68,6 +68,7 @@
 - 播放中只能顯示 `eventCursor` 已揭露的資訊。
 - Live Box Score、Live 打者統計與 Live 投手統計必須從 `visibleEvents` 推導。
 - 播放中禁止直接使用 `finalScore`、`result.lines`、`boxScore`、`playerStats`、`battingStats` 或 `pitchingStats` 顯示 Live 資訊。
+- Live Box Score 的即時計分不得因 `scoreAfter` 倒退或同一得分 play 的 `runScored` events 順序而重複加分；Live 來源是 `visibleEvents`，Final Box Score 才可使用 final lines / completed result。
 - Live Box Score 應固定顯示 1～9 局欄位；延長賽欄位只能在 `visibleEvents` 實際進入該局後顯示，不得用最終 `inningsPlayed` 提前顯示。
 - Live 打者統計必須以先發打線建立 0 rows，再由 `visibleEvents` 累積；替補打者只在事件出現後追加。
 - Live 投手統計至少要先列出先發投手 0 rows，後續投手依事件出現順序追加。

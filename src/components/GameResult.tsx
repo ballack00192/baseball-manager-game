@@ -604,14 +604,20 @@ function buildLiveBoxScore(
 
     battingLine.innings[inningIndex] ??= 0;
 
-    if (event.scoreAfter.away > previousAwayScore) {
-      const runs = event.scoreAfter.away - previousAwayScore;
+    const nextAwayScore = Math.max(previousAwayScore, event.scoreAfter.away);
+    const awayRuns = nextAwayScore - previousAwayScore;
+
+    if (awayRuns > 0) {
+      const runs = awayRuns;
       awayLine.runs += runs;
       awayLine.innings[inningIndex] = (awayLine.innings[inningIndex] ?? 0) + runs;
     }
 
-    if (event.scoreAfter.home > previousHomeScore) {
-      const runs = event.scoreAfter.home - previousHomeScore;
+    const nextHomeScore = Math.max(previousHomeScore, event.scoreAfter.home);
+    const homeRuns = nextHomeScore - previousHomeScore;
+
+    if (homeRuns > 0) {
+      const runs = homeRuns;
       homeLine.runs += runs;
       homeLine.innings[inningIndex] = (homeLine.innings[inningIndex] ?? 0) + runs;
     }
@@ -620,8 +626,8 @@ function buildLiveBoxScore(
       battingLine.hits += 1;
     }
 
-    previousAwayScore = event.scoreAfter.away;
-    previousHomeScore = event.scoreAfter.home;
+    previousAwayScore = nextAwayScore;
+    previousHomeScore = nextHomeScore;
   }
 
   return {
