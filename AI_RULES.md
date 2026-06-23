@@ -53,26 +53,27 @@
 4. 賽前尚未播放時切換播放模式應立即生效；播放中切換播放模式才等待下一個安全切換點，不得造成事件重複、得分重複、統計錯亂、比分錯亂、球數錯亂或壘包狀態錯亂。
 5. Game Playback 必須採 no-spoiler 呈現：播放完成前不得顯示 finalScore、winner、完整 boxScore、完整 playerStats 或未播放事件。
 6. 播放中只能顯示 `eventCursor` 已揭露的資訊；若新增 Live Box Score 或 Live Player Stats，必須由 `visibleEvents` 計算，不得直接使用最終 finalScore、result.lines、boxScore、playerStats、battingStats 或 pitchingStats。
-7. Live Box Score 應固定顯示 1～9 局欄位；延長賽欄位只能在 `visibleEvents` 實際進入該局後顯示，不得用最終 `inningsPlayed` 提前顯示。
-8. 可以顯示先發打者與先發投手 identity，並以 0 rows 作為 Live Stats 初始列；不得使用 final stats number。
-9. Live 打者統計數字與 Live 投手統計數字必須由 `visibleEvents` 推導。
-10. 速度切換只影響下一個播放事件的 interval，不得改變比賽結果。
-11. 重新播放本場比賽只能重設播放進度，不得重新產生不同結果。
-12. localStorage 保存的聯盟狀態仍只應在比賽播放完成後寫入一次，避免播放中污染戰績。
-13. 修改 game engine、playback controller 或 stat calculator 後，必須執行 `npm run build` 並確認成功。
-14. 修改 Live Box Score 或 Live Player Stats 後，必須確認播放完成時 Live 統計與 final 統計一致。
-15. 禁止在播放完成前污染已保存賽季統計或逐場紀錄。
-16. 逐場與賽季統計必須從 `GameResult` 與 events 推導。
-17. 六隊賽季每個 game day 有 3 場比賽，三場都必須在玩家比賽播放完成後才一起保存到 League / localStorage。
-18. 180 場例行賽的球員成績都必須完整保存，不得只累積玩家隊或玩家場次。
-19. 盜壘與盜壘失敗欄位目前可保留為 0，除非另行實作盜壘事件。
-20. 季後賽玩家比賽同樣必須遵守 no-spoiler 與 pendingLeague；播放完成前不得保存系列賽狀態、球員統計、投手疲勞或輪值推進。
-21. 季後賽 Live 階段不得提前顯示最終 W / L / SV / HLD 或未登板投手。
-22. 生涯統計必須依 `gameType` 分成例行賽與季後賽，不得在開始下一季時清空。
-23. 總冠軍產生後才可建立 SeasonSummary、頒發獎項與套用獎項能力成長；不得在玩家總冠軍賽播放完成前提前執行。
-24. 獎項能力成長可以突破 100，但普通訓練與二軍成長仍必須維持 100 上限。
-25. 比賽前戰術設定只可在新產生 `GameResult` 時讀取；不得影響已產生、播放中或重新播放中的比賽。
-26. 戰術設定不得破壞 seed-based RNG、`pendingLeague`、no-spoiler、`visibleEvents`、`eventCursor` 或比賽保存流程。
+7. Live Box Score 的即時計分不得因 `scoreAfter` 倒退或同一得分 play 的 `runScored` events 順序而重複加分；Live 來源是 `visibleEvents`，Final Box Score 才可使用 final lines / completed result。
+8. Live Box Score 應固定顯示 1～9 局欄位；延長賽欄位只能在 `visibleEvents` 實際進入該局後顯示，不得用最終 `inningsPlayed` 提前顯示。
+9. 可以顯示先發打者與先發投手 identity，並以 0 rows 作為 Live Stats 初始列；不得使用 final stats number。
+10. Live 打者統計數字與 Live 投手統計數字必須由 `visibleEvents` 推導。
+11. 速度切換只影響下一個播放事件的 interval，不得改變比賽結果。
+12. 重新播放本場比賽只能重設播放進度，不得重新產生不同結果。
+13. localStorage 保存的聯盟狀態仍只應在比賽播放完成後寫入一次，避免播放中污染戰績。
+14. 修改 game engine、playback controller 或 stat calculator 後，必須執行 `npm run build` 並確認成功。
+15. 修改 Live Box Score 或 Live Player Stats 後，必須確認播放完成時 Live 統計與 final 統計一致。
+16. 禁止在播放完成前污染已保存賽季統計或逐場紀錄。
+17. 逐場與賽季統計必須從 `GameResult` 與 events 推導。
+18. 六隊賽季每個 game day 有 3 場比賽，三場都必須在玩家比賽播放完成後才一起保存到 League / localStorage。
+19. 180 場例行賽的球員成績都必須完整保存，不得只累積玩家隊或玩家場次。
+20. 盜壘與盜壘失敗欄位目前可保留為 0，除非另行實作盜壘事件。
+21. 季後賽玩家比賽同樣必須遵守 no-spoiler 與 pendingLeague；播放完成前不得保存系列賽狀態、球員統計、投手疲勞或輪值推進。
+22. 季後賽 Live 階段不得提前顯示最終 W / L / SV / HLD 或未登板投手。
+23. 生涯統計必須依 `gameType` 分成例行賽與季後賽，不得在開始下一季時清空。
+24. 總冠軍產生後才可建立 SeasonSummary、頒發獎項與套用獎項能力成長；不得在玩家總冠軍賽播放完成前提前執行。
+25. 獎項能力成長可以突破 100，但普通訓練與二軍成長仍必須維持 100 上限。
+26. 比賽前戰術設定只可在新產生 `GameResult` 時讀取；不得影響已產生、播放中或重新播放中的比賽。
+27. 戰術設定不得破壞 seed-based RNG、`pendingLeague`、no-spoiler、`visibleEvents`、`eventCursor` 或比賽保存流程。
 
 ## UI 規則
 

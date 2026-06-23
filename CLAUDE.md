@@ -79,6 +79,7 @@ Do not add npm packages or edit `package.json` unless the task explicitly requir
 - A full `GameResult` may exist before playback, but UI must not reveal final score, winner, full box score, full player stats, or unplayed events before playback reaches them.
 - Do not break `visibleEvents` or `eventCursor`.
 - Live Box Score, live batting stats, and live pitching stats must be derived from `visibleEvents`, not final `GameResult` stats.
+- Live Box Score scoring must not double-count when `scoreAfter` appears to move backward because a scoring play's `plateAppearanceResult` is followed by `runScored` events. Live Box Score uses `visibleEvents`; final Box Score may use final lines / completed result.
 - Do not repeatedly accumulate stats or pitcher fatigue for the same game.
 - Do not duplicate award creation or award attribute growth.
 - Record book and career pages are read-only views of existing league history and career stats; they must not modify league state.
