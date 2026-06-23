@@ -11,6 +11,12 @@
 7. `npm install` 會依照 `package.json` / `package-lock.json` 安裝專案依賴；若只顯示 low severity vulnerability，除非本次任務明確處理相依套件安全更新，否則不要直接執行 `npm audit fix`。
 8. 修改功能、限制、啟動方式或開發流程時，必須同步更新 `README.md`、`AGENTS.md` 與 `AI_RULES.md`。
 9. 若修改 Claude Code 行為規則或 Claude Code 需要遵守的專案開發規則，也必須同步更新根目錄 `CLAUDE.md`。
+10. GitHub Pages 部署時，`vite.config.ts` 的 production base path 必須是 `/baseball-manager-game/`，部署網址規則為 `https://<github-username>.github.io/baseball-manager-game/`，本 repo 預期網址為 `https://ballack00192.github.io/baseball-manager-game/`。
+11. PR 檢查使用 `.github/workflows/ci.yml`，pull request 到 `main` 與 push 到 `main` 都必須執行 `npm ci` 與 `npm run build`。
+12. CI workflow 的 job / required status check 名稱必須使用 `build`，方便 `main` branch protection 設為必要檢查。
+13. 建議 `main` 設定 branch protection，要求 `build` 通過後才允許 merge；開發流程應是 feature branch -> PR -> CI build -> review -> merge main -> 自動部署，不要直接 push 到 `main`。
+14. GitHub Pages 部署使用 `.github/workflows/deploy-pages.yml`；PR merge 到 `main` 後才由 `main` push 觸發部署 workflow build 並部署 `dist/`，GitHub repository settings 的 Pages source 需設為 GitHub Actions。
+15. 目前專案未使用前端 router；若未來加入前端路由，必須使用 hash routing 或加入 GitHub Pages fallback，避免重新整理深層路徑 404。
 
 ## 專案資料規則
 

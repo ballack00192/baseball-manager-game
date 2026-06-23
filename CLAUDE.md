@@ -48,6 +48,19 @@ npm run build
 
 Do not add npm packages or edit `package.json` unless the task explicitly requires it.
 
+## GitHub Pages Deployment
+
+- `vite.config.ts` must keep the production base path `/baseball-manager-game/`.
+- The deployed URL follows `https://<github-username>.github.io/baseball-manager-game/`; for this repo, the expected URL is `https://ballack00192.github.io/baseball-manager-game/`.
+- Pull requests targeting `main` and pushes to `main` run `.github/workflows/ci.yml`.
+- The CI workflow must run `npm ci` and `npm run build`.
+- The CI job and required status check name must be `build` so `main` branch protection can require it.
+- `main` should use branch protection requiring `build` before merge. Use feature branch -> PR -> CI build -> review -> merge main -> automatic deploy; do not push directly to `main`.
+- GitHub Pages deployment uses `.github/workflows/deploy-pages.yml`.
+- GitHub Pages deployment should happen after changes are merged to `main`; the deploy workflow must run `npm ci` and `npm run build`, then deploy `dist/`.
+- GitHub repository Pages source must be set to GitHub Actions.
+- The project currently does not use a frontend router. If frontend routing is added later, use hash routing or add an appropriate GitHub Pages fallback so refreshing deep links does not 404.
+
 ## Core Rules
 
 - Keep TypeScript types in `src/types/`.
@@ -160,6 +173,7 @@ Do not add npm packages or edit `package.json` unless the task explicitly requir
 
 - When changing features, limitations, startup instructions, or development workflow, update `README.md`, `AGENTS.md`, and `AI_RULES.md`.
 - When changing Claude Code behavior rules or project development rules relevant to Claude Code, also update `CLAUDE.md`.
+- When changing GitHub Pages deployment, PR CI workflow, Vite base path, build commands, branch protection guidance, or deployment URL rules, keep `README.md`, `AGENTS.md`, `AI_RULES.md`, and `CLAUDE.md` consistent.
 - Pre-game strategy settings, read-only player cards, and playback-complete return-button placement must preserve `pendingLeague`, no-spoiler, `visibleEvents`, `eventCursor`, and save timing.
 - If a request would add real data sources, external APIs, licensed content, or real professional baseball data, stop and confirm requirements first. The current MVP does not allow that content.
 

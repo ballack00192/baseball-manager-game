@@ -228,6 +228,37 @@ npm run build
 
 建置輸出會產生在 `dist/`。
 
+## GitHub Pages 部署與 PR 檢查
+
+本專案可透過 GitHub Actions 自動檢查 PR 並部署到 GitHub Pages。`vite.config.ts` 已設定 production base path 為 `/baseball-manager-game/`，部署到 GitHub Pages 時必須維持此設定。
+
+GitHub Pages URL 規則：
+
+```text
+https://<github-username>.github.io/baseball-manager-game/
+```
+
+本 repo `ballack00192/baseball-manager-game` 的預期網址：
+
+```text
+https://ballack00192.github.io/baseball-manager-game/
+```
+
+PR 檢查 workflow 位於 `.github/workflows/ci.yml`。Pull request 目標為 `main` 時會先執行 CI，push 到 `main` 時也會執行。CI job / required status check 名稱是 `build`，內容是：
+
+```bash
+npm ci
+npm run build
+```
+
+建議在 GitHub repository settings 對 `main` 設定 branch protection，並要求 required status check `build` 通過後才允許 merge。開發流程應維持 feature branch -> PR -> CI build -> review -> merge main -> 自動部署，不要直接 push 到 `main`。
+
+部署 workflow 位於 `.github/workflows/deploy-pages.yml`。PR 合併到 `main` 後，`main` 的 push 會觸發部署 workflow；也可以在 GitHub Actions 手動執行 `workflow_dispatch`。部署 workflow 會執行 `npm ci`、`npm run build`，接著將 `dist/` 作為 Pages artifact 上傳並部署到 GitHub Pages。GitHub repository settings 的 Pages source 需設為 GitHub Actions。
+
+目前專案沒有使用前端 router，所有畫面都由 React state 控制並由同一個 `index.html` 載入；在 GitHub Pages 的 `/baseball-manager-game/` 路徑重新整理不需要額外 deep-link fallback。若未來加入前端路由，需改用 hash routing，或新增 GitHub Pages fallback，避免重新整理深層路徑時 404。
+
+注意：GitHub Pages 與本機開發都使用瀏覽器 localStorage，但儲存空間依網域與 path 隔離；部署版不會讀取 `localhost` 的遊戲進度。
+
 ## 比賽前戰術設定
 
 球隊總覽頁提供「比賽戰術設定」可收合卡片。玩家可在比賽前用草稿狀態調整先發投手續投傾向、牛棚使用傾向、終結者使用規則、進攻傾向與跑壘 / 盜壘傾向，按「儲存設定」後才更新正式 `team.strategy`，也可「重設為標準」。

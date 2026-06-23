@@ -44,6 +44,12 @@
 - 安裝專案依賴使用 `npm install`，會依照 `package.json` / `package-lock.json` 安裝；若只看到 low severity vulnerability，不要在非套件升級任務中直接執行 `npm audit fix`。
 - 避免在 `/mnt/c` 底下執行 `npm install`、`npm run build`、`codex` 或 `claude`。
 - 若使用 Claude Code CLI，根目錄 `CLAUDE.md` 是 Claude Code 專案指令檔，內容必須與本檔與 `AI_RULES.md` 保持一致。
+- GitHub Pages 部署使用 GitHub Actions；`vite.config.ts` 的 production base path 必須維持 `/baseball-manager-game/`，部署網址規則為 `https://<github-username>.github.io/baseball-manager-game/`，本 repo 預期網址為 `https://ballack00192.github.io/baseball-manager-game/`。
+- PR 檢查 workflow 位於 `.github/workflows/ci.yml`，pull request 到 `main` 與 push 到 `main` 都必須執行 `npm ci` 與 `npm run build`。
+- CI workflow 的 job / required status check 名稱必須使用 `build`，方便在 `main` branch protection 中設為必要檢查。
+- 建議 `main` 設定 branch protection，要求 `build` 通過後才允許 merge；開發流程應是 feature branch -> PR -> CI build -> review -> merge main -> 自動部署，不要直接 push 到 `main`。
+- GitHub Pages 部署 workflow 位於 `.github/workflows/deploy-pages.yml`；PR merge 到 `main` 後才由 `main` push 觸發 build 並部署 `dist/`，GitHub repository settings 的 Pages source 需設為 GitHub Actions。
+- 目前專案未使用前端 router；若未來加入前端路由，必須處理 GitHub Pages 重新整理深層路徑 404 問題，例如改用 hash routing 或加入適當 fallback。
 
 ## Game Engine 要求
 
@@ -157,5 +163,6 @@
 - 修改功能、限制、啟動方式或開發流程時，要同步更新 `README.md` 與 `AI_RULES.md`。
 - 修改專案規則或 AI 協作規範時，要同步更新 `AGENTS.md` 與 `AI_RULES.md`。
 - 若修改 Claude Code 行為規則或 Claude Code 需要遵守的專案開發規則，也要同步更新 `CLAUDE.md`。
+- 修改 GitHub Pages 部署方式、PR CI workflow、Vite base path、build 指令、branch protection 建議或部署網址規則時，要同步更新 `README.md`、`AGENTS.md` 與 `AI_RULES.md`；若影響 Claude Code 專案規則，也要同步更新 `CLAUDE.md`。
 - 比賽前戰術設定、球員卡與播放完成返回按鈕相關 UI 優化不得破壞 `pendingLeague`、no-spoiler、`visibleEvents`、`eventCursor` 或保存流程。
 - 若新增真實資料來源、外部 API 或授權內容，必須先停止並重新確認需求；目前 MVP 不允許此類內容。
