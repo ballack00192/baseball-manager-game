@@ -160,7 +160,7 @@ Do not add npm packages or edit `package.json` unless the task explicitly requir
 
 - When changing features, limitations, startup instructions, or development workflow, update `README.md`, `AGENTS.md`, and `AI_RULES.md`.
 - When changing Claude Code behavior rules or project development rules relevant to Claude Code, also update `CLAUDE.md`.
-- The `feature/strategy-and-player-card` branch contains the pre-game strategy settings, read-only player card, and playback-complete return-button placement work. These changes must preserve `pendingLeague`, no-spoiler, `visibleEvents`, `eventCursor`, and save timing.
+- Pre-game strategy settings, read-only player cards, and playback-complete return-button placement must preserve `pendingLeague`, no-spoiler, `visibleEvents`, `eventCursor`, and save timing.
 - If a request would add real data sources, external APIs, licensed content, or real professional baseball data, stop and confirm requirements first. The current MVP does not allow that content.
 
 ## Before Making Changes
