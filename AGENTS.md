@@ -157,5 +157,5 @@
 - 修改功能、限制、啟動方式或開發流程時，要同步更新 `README.md` 與 `AI_RULES.md`。
 - 修改專案規則或 AI 協作規範時，要同步更新 `AGENTS.md` 與 `AI_RULES.md`。
 - 若修改 Claude Code 行為規則或 Claude Code 需要遵守的專案開發規則，也要同步更新 `CLAUDE.md`。
-- `feature/strategy-and-player-card` 分支包含比賽前戰術設定、球員卡與播放完成返回按鈕位置調整；相關 UI 優化不得破壞 `pendingLeague`、no-spoiler、`visibleEvents`、`eventCursor` 或保存流程。
+- 比賽前戰術設定、球員卡與播放完成返回按鈕相關 UI 優化不得破壞 `pendingLeague`、no-spoiler、`visibleEvents`、`eventCursor` 或保存流程。
 - 若新增真實資料來源、外部 API 或授權內容，必須先停止並重新確認需求；目前 MVP 不允許此類內容。
